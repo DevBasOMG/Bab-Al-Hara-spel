@@ -1,0 +1,2686 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>De Stegen van de Hara — Abo El Nar vs Abo Shehab</title>
+    <!-- Tailwind CSS voor responsieve UI op desktop & mobiel -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 voor 3D WebGL rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts voor klassieke Damascener typografie -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1c140d;
+            font-family: 'Inter', sans-serif;
+            color: #fdf6e7;
+            touch-action: none;
+        }
+        #game-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        .font-display {
+            font-family: 'Cinzel', serif;
+        }
+        /* Traditionele Damascener gouden panelen */
+        .hara-panel {
+            background: linear-gradient(160deg, rgba(38, 26, 16, 0.93), rgba(20, 13, 8, 0.96));
+            border: 2px solid #c89b4b;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.78), inset 0 0 18px rgba(200, 155, 75, 0.16);
+            backdrop-filter: blur(8px);
+        }
+        .fighter-card {
+            background: linear-gradient(180deg, rgba(52, 36, 22, 0.86), rgba(24, 16, 10, 0.94));
+            border: 2px solid rgba(200, 155, 75, 0.45);
+            transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .fighter-card:hover {
+            transform: translateY(-2px);
+            border-color: #f0c975;
+            box-shadow: 0 10px 24px rgba(200, 155, 75, 0.28);
+        }
+        .fighter-card.selected {
+            border-color: #ffd97d;
+            background: linear-gradient(180deg, rgba(84, 56, 28, 0.95), rgba(38, 24, 12, 0.97));
+            box-shadow: 0 0 24px rgba(240, 195, 95, 0.55), inset 0 0 16px rgba(255, 217, 125, 0.22);
+            transform: translateY(-2px) scale(1.015);
+        }
+        .btn-gold {
+            background: linear-gradient(180deg, #e7bc62 0%, #b57e26 100%);
+            border: 2px solid #ffe4a1;
+            color: #1f1308;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+            transition: transform 0.1s ease, filter 0.15s ease;
+            touch-action: none;
+        }
+        .btn-gold:hover {
+            filter: brightness(1.08);
+        }
+        .btn-gold:active {
+            transform: scale(0.94);
+        }
+        .btn-action {
+            background: linear-gradient(180deg, rgba(58, 40, 24, 0.88), rgba(26, 17, 10, 0.94));
+            border: 2px solid rgba(200, 155, 75, 0.85);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+            transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+            touch-action: none;
+        }
+        .btn-action:active {
+            transform: scale(0.92);
+            border-color: #ffe49c;
+            background: linear-gradient(180deg, rgba(96, 65, 36, 0.96), rgba(45, 28, 14, 0.96));
+        }
+        /* Gezondheidsbalken met directe HP-tekst en vertraagde schadebalk */
+        .health-bar-bg {
+            position: relative;
+            background: rgba(16, 10, 6, 0.92);
+            border: 2px solid #c89b4b;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.88), 0 4px 12px rgba(0, 0, 0, 0.55);
+        }
+        .health-delay {
+            position: absolute;
+            top: 2px;
+            bottom: 2px;
+            background: linear-gradient(90deg, #fff5d6, #f5b642);
+            transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+            z-index: 1;
+        }
+        .health-fill-p1 {
+            position: relative;
+            z-index: 2;
+            background: linear-gradient(90deg, #8b1e1e 0%, #d93829 55%, #ff6b4a 100%);
+            transition: width 0.12s ease-out;
+        }
+        .health-fill-p2 {
+            position: relative;
+            z-index: 2;
+            background: linear-gradient(90deg, #ff6b4a 0%, #d93829 45%, #8b1e1e 100%);
+            transition: width 0.12s ease-out;
+        }
+        .health-value-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 12px;
+            color: #ffffff;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.95);
+            letter-spacing: 0.04em;
+            pointer-events: none;
+        }
+        /* Virtuele joystick voor mobiel / WhatsApp */
+        #joystick-zone {
+            width: 126px;
+            height: 126px;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(40, 27, 16, 0.45) 0%, rgba(20, 13, 8, 0.7) 100%);
+            border: 2px solid rgba(200, 155, 75, 0.6);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.48), inset 0 0 14px rgba(200, 155, 75, 0.18);
+            position: relative;
+            touch-action: none;
+        }
+        #joystick-knob {
+            width: 52px;
+            height: 52px;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 35% 30%, #f5d07a, #b37d27);
+            border: 2px solid #fff0c2;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+        /* Zwevende schadecijfers & banners */
+        @keyframes floatDamage {
+            0% { opacity: 0; transform: translate(-50%, 0) scale(0.65); }
+            18% { opacity: 1; transform: translate(-50%, -18px) scale(1.2); }
+            75% { opacity: 1; transform: translate(-50%, -46px) scale(1.0); }
+            100% { opacity: 0; transform: translate(-50%, -72px) scale(0.9); }
+        }
+        .floating-text {
+            position: fixed;
+            pointer-events: none;
+            font-family: 'Cinzel', serif;
+            font-weight: 800;
+            text-shadow: 0 3px 10px rgba(0, 0, 0, 0.95), 0 0 4px rgba(0, 0, 0, 0.95);
+            animation: floatDamage 0.95s ease-out forwards;
+            z-index: 35;
+            white-space: nowrap;
+        }
+        @keyframes popBanner {
+            0% { opacity: 0; transform: translate(-50%, -35%) scale(0.65); }
+            18% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+            80% { opacity: 1; transform: translate(-50%, -52%) scale(1.0); }
+            100% { opacity: 0; transform: translate(-50%, -68%) scale(0.95); }
+        }
+        .banner-anim {
+            animation: popBanner 1.15s ease-out forwards;
+        }
+        /* Rode schermflits langs de randen wanneer de speler geraakt wordt */
+        #damage-vignette {
+            box-shadow: inset 0 0 110px 35px rgba(215, 28, 22, 0.85);
+            opacity: 0;
+            transition: opacity 0.22s ease-out;
+        }
+        #damage-vignette.active {
+            opacity: 1;
+            transition: opacity 0.04s ease-in;
+        }
+    </style>
+</head>
+<body>
+    <!-- Geïntegreerde YouTube IFrame speler (200x200 zodat browsers weergave niet blokkeren) -->
+    <div id="yt-player-wrap" style="position:fixed;bottom:0;right:0;width:200px;height:200px;opacity:0.001;pointer-events:none;z-index:-1;overflow:hidden;">
+        <div id="yt-player"></div>
+    </div>
+
+    <!-- 3D WebGL Canvas Container -->
+    <div id="game-container"></div>
+
+    <!-- Rode vignette-flits wanneer de speler geraakt wordt -->
+    <div id="damage-vignette" class="fixed inset-0 pointer-events-none z-20"></div>
+
+    <!-- Laag voor zwevende schadecijfers (-15, -26!, ONTWEKEN!) -->
+    <div id="floating-layer" class="fixed inset-0 pointer-events-none z-30"></div>
+
+    <!-- ========================================== -->
+    <!-- IN-GAME HUD (Tijdens het gevecht)          -->
+    <!-- ========================================== -->
+    <div id="hud" class="fixed inset-0 pointer-events-none hidden flex-col justify-between p-2.5 sm:p-4 z-20">
+        <!-- Bovenste balk: Levensbalken + Muziekbediening -->
+        <div class="w-full max-w-6xl mx-auto flex flex-col gap-1.5">
+            <div class="flex items-start justify-between gap-2 sm:gap-4">
+                <!-- Links: Abo El Nar -->
+                <div class="flex-1 max-w-md">
+                    <div class="flex items-center justify-between mb-1 px-1">
+                        <div class="flex items-center gap-1.5 sm:gap-2">
+                            <span id="hud-left-badge" class="text-[10px] sm:text-xs font-extrabold uppercase px-2 py-0.5 rounded bg-amber-500 text-stone-950">JIJ</span>
+                            <span class="font-display font-bold text-xs sm:text-base text-amber-100 drop-shadow">Abo El Nar</span>
+                        </div>
+                    </div>
+                    <div class="health-bar-bg h-6 sm:h-7 rounded-full overflow-hidden p-0.5">
+                        <div id="hud-left-delay" class="health-delay left-0.5 rounded-full" style="width: calc(100% - 4px);"></div>
+                        <div id="hud-left-bar" class="health-fill-p1 h-full rounded-full" style="width: 100%;"></div>
+                        <div id="hud-left-hp-text" class="health-value-overlay">100 / 100</div>
+                    </div>
+                    <!-- Ontwijk-balk + Combo-teller -->
+                    <div class="mt-1 flex items-center justify-between px-1">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] text-amber-200/80 uppercase tracking-wider">Ontwijken</span>
+                            <div class="w-20 sm:w-24 h-1.5 bg-stone-900/85 rounded-full overflow-hidden border border-amber-700/60">
+                                <div id="hud-stamina-bar" class="h-full bg-amber-400 transition-all duration-75" style="width: 100%;"></div>
+                            </div>
+                        </div>
+                        <div id="hud-combo-badge" class="hidden text-[11px] sm:text-xs font-display font-extrabold text-amber-300 bg-red-900/85 border border-amber-400/75 px-2 py-0.5 rounded-full shadow">
+                            COMBO x2
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Midden: VS -->
+                <div class="flex flex-col items-center shrink-0 pt-1">
+                    <div class="hara-panel px-2.5 sm:px-3.5 py-1 rounded-xl text-center">
+                        <div class="font-display text-xs sm:text-lg font-extrabold text-amber-300 tracking-widest">VS</div>
+                    </div>
+                </div>
+
+                <!-- Rechts: Abo Shehab + Muziekbediening -->
+                <div class="flex-1 max-w-md">
+                    <div class="flex items-center justify-end gap-1.5 sm:gap-2 mb-1 px-1">
+                        <span class="font-display font-bold text-xs sm:text-base text-amber-100 drop-shadow text-right">Abo Shehab</span>
+                        <span id="hud-right-badge" class="text-[10px] sm:text-xs font-extrabold uppercase px-2 py-0.5 rounded bg-stone-700 text-amber-100">AI</span>
+                    </div>
+                    <div class="health-bar-bg h-6 sm:h-7 rounded-full overflow-hidden p-0.5 flex justify-end">
+                        <div id="hud-right-delay" class="health-delay right-0.5 rounded-full" style="width: calc(100% - 4px);"></div>
+                        <div id="hud-right-bar" class="health-fill-p2 h-full rounded-full" style="width: 100%;"></div>
+                        <div id="hud-right-hp-text" class="health-value-overlay">100 / 100</div>
+                    </div>
+                    <!-- Schone Muziek Aan/Uit knop voor de geïntegreerde YouTube-track -->
+                    <div class="mt-1.5 flex items-center justify-end">
+                        <button id="btn-music-hud" class="pointer-events-auto btn-action px-3 py-1 rounded-lg text-xs text-amber-100 font-semibold flex items-center gap-1.5" title="Muziek Aan/Uit">
+                            <span id="music-label-hud">🔊 Muziek</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Midden-scherm: Grote gevechtsbanners (VECHT!, K.O.!) -->
+        <div id="combat-banner-layer" class="fixed inset-0 pointer-events-none z-30"></div>
+
+        <!-- Onderste laag: Mobiele touch-besturing & Desktop legenda -->
+        <div class="w-full max-w-6xl mx-auto flex items-end justify-between gap-2 pb-1 sm:pb-2">
+            <!-- Linksonder: Virtuele Joystick -->
+            <div class="pointer-events-auto flex flex-col items-center gap-1">
+                <div id="joystick-zone" title="Sleep om te bewegen">
+                    <div id="joystick-knob"></div>
+                </div>
+                <span class="text-[10px] text-amber-200/75 uppercase tracking-wider sm:hidden">Bewegen</span>
+            </div>
+
+            <!-- Midden-onder: Desktop besturingsuitleg -->
+            <div class="hidden md:block hara-panel px-4 py-1.5 rounded-full text-xs text-amber-200/90 text-center mb-2">
+                <span class="font-semibold text-amber-300">WASD / Pijltjes:</span> Bewegen
+                <span class="mx-1.5 text-amber-500">•</span>
+                <span class="font-semibold text-amber-300">Spatie / Klik:</span> Mesaanval (3-slag combo!)
+                <span class="mx-1.5 text-amber-500">•</span>
+                <span class="font-semibold text-amber-300">Shift / Rechtsklik:</span> Achteruit ontwijken
+            </div>
+
+            <!-- Rechtsonder: Grote strakke AANVAL & ONTWIJK knoppen -->
+            <div class="pointer-events-auto flex items-end gap-2.5 sm:gap-3">
+                <button id="btn-dodge" class="btn-action w-20 h-20 sm:w-24 sm:h-24 rounded-full flex flex-col items-center justify-center text-amber-100 font-bold shadow-xl">
+                    <span class="text-xl sm:text-2xl leading-none">↩️</span>
+                    <span class="text-[11px] sm:text-xs mt-1 tracking-wide font-display">ONTWIJK</span>
+                </button>
+                <button id="btn-attack" class="btn-gold w-24 h-24 sm:w-28 sm:h-28 rounded-full flex flex-col items-center justify-center font-extrabold shadow-2xl">
+                    <span class="text-2xl sm:text-3xl leading-none">🗡️</span>
+                    <span class="text-xs sm:text-sm mt-1 tracking-wide font-display">AANVAL</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- START & KARAKTERKEUZE SCHERM               -->
+    <!-- ========================================== -->
+    <div id="start-screen" class="fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-gradient-to-b from-black/60 via-black/35 to-black/75 overflow-y-auto">
+        <div class="hara-panel w-full max-w-2xl rounded-2xl p-5 sm:p-7 text-center relative my-auto">
+            <div class="text-[11px] uppercase tracking-[0.25em] text-amber-400 font-semibold mb-1">Oud-Damascus • Bab Al-Hara</div>
+            <h1 class="font-display text-2xl sm:text-4xl font-extrabold text-amber-100 tracking-wide drop-shadow mb-1.5">
+                De Stegen van de Hara
+            </h1>
+            <p class="text-xs sm:text-sm text-amber-200/85 max-w-lg mx-auto mb-4">
+                De grote ruzie op het plein! Kies jouw kant tussen <b class="text-amber-200">Abo El Nar</b> en <b class="text-amber-200">Abo Shehab</b> terwijl de hele buurt toekijkt.
+            </p>
+
+            <h2 class="font-display text-base sm:text-lg font-bold text-amber-300 mb-3">Kies jouw vechter</h2>
+
+            <!-- Twee karakterkaarten -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
+                <!-- Kaart 1: Abo El Nar -->
+                <div id="card-fighter-1" class="fighter-card selected rounded-xl p-3.5 cursor-pointer text-left flex items-center gap-3.5">
+                    <canvas id="portrait-1" width="96" height="96" class="w-20 h-20 rounded-xl border-2 border-amber-500/80 shrink-0 bg-stone-900"></canvas>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">Vechter 1</div>
+                        <div class="font-display text-lg font-extrabold text-amber-50 leading-tight">Abo El Nar</div>
+                        <div class="text-xs text-amber-200/80 mt-0.5">Zwarte Tulband &amp; Gestreept Vest</div>
+                        <div class="mt-1.5 inline-block text-[10px] px-2 py-0.5 rounded bg-amber-900/70 border border-amber-600/50 text-amber-200">
+                            Razendsnel met de Shibriya
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kaart 2: Abo Shehab -->
+                <div id="card-fighter-2" class="fighter-card rounded-xl p-3.5 cursor-pointer text-left flex items-center gap-3.5">
+                    <canvas id="portrait-2" width="96" height="96" class="w-20 h-20 rounded-xl border-2 border-amber-500/80 shrink-0 bg-stone-900"></canvas>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">Vechter 2</div>
+                        <div class="font-display text-lg font-extrabold text-amber-50 leading-tight">Abo Shehab</div>
+                        <div class="text-xs text-amber-200/80 mt-0.5">Gouden Tulband &amp; Olijfkleurige Jas</div>
+                        <div class="mt-1.5 inline-block text-[10px] px-2 py-0.5 rounded bg-amber-900/70 border border-amber-600/50 text-amber-200">
+                            Krachtig &amp; onverzettelijk
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button id="btn-start-game" class="btn-gold font-display font-extrabold text-base sm:text-lg px-9 py-3.5 rounded-xl tracking-wide w-full sm:w-auto">
+                Start Gevecht
+            </button>
+
+            <div class="mt-3.5 text-[11px] text-amber-200/75 leading-relaxed">
+                <b>Desktop:</b> WASD/Pijltjes • Spatie/Klik (Aanval) • Shift/Rechtsklik (Ontwijk)<br class="sm:hidden">
+                <span class="hidden sm:inline"> • </span><b>Mobiel:</b> Virtuele joystick + AANVAL / ONTWIJK knoppen
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- EINDSCHERM (Winnaar & Opnieuw Spelen)      -->
+    <!-- ========================================== -->
+    <div id="end-screen" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+        <div class="hara-panel w-full max-w-md rounded-2xl p-6 sm:p-8 text-center">
+            <div id="end-subtitle" class="text-xs uppercase tracking-[0.25em] text-amber-400 font-semibold mb-1">Gevecht Voorbij</div>
+            <h2 id="end-title" class="font-display text-3xl sm:text-4xl font-extrabold text-amber-200 mb-2">ABO EL NAR WINT!</h2>
+            <p id="end-desc" class="text-sm text-amber-100/85 mb-5">De hele steeg juicht om deze overwinning!</p>
+
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <div class="bg-stone-950/60 border border-amber-700/40 rounded-xl p-3">
+                    <div class="text-[11px] text-amber-300/80 uppercase">Jouw Treffers</div>
+                    <div id="stat-hits" class="font-display text-2xl font-bold text-amber-100">0</div>
+                </div>
+                <div class="bg-stone-950/60 border border-amber-700/40 rounded-xl p-3">
+                    <div class="text-[11px] text-amber-300/80 uppercase">Ontweken</div>
+                    <div id="stat-dodges" class="font-display text-2xl font-bold text-amber-100">0</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button id="btn-rematch" class="btn-gold font-display font-bold px-5 py-3 rounded-xl flex-1">
+                    Opnieuw Spelen
+                </button>
+                <button id="btn-switch-side" class="btn-action font-display font-bold px-5 py-3 rounded-xl text-amber-100 flex-1">
+                    Kies Andere Vechter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Officiële YouTube IFrame Player API -->
+    <script src="https://www.youtube.com/iframe_api"></script>
+
+    <script>
+    /**
+     * =========================================================================
+     * DE STEGEN VAN DE HARA — Abo El Nar vs Abo Shehab (3D WebGL Vechtspel)
+     * - Gedetailleerde 3D-personages gebaseerd op de foto's
+     * - Oude Syrische steeg (Bab Al-Hara) + 30 dynamische toeschouwers
+     * - Tweerichtings hit-detectie (Speler -> AI én AI -> Speler) met directe HP-updates
+     * - Volledig geïntegreerde YouTube-muziek (ZOJQy8DEP1I)
+     * =========================================================================
+     */
+
+    // -------------------------------------------------------------------------
+    // 1. AUDIO & GEÏNTEGREERDE YOUTUBE MUZIEKMANAGER (ZOJQy8DEP1I)
+    // -------------------------------------------------------------------------
+    const YT_VIDEO_ID = 'ZOJQy8DEP1I';
+
+    class AudioManager {
+        constructor() {
+            this.ctx = null;
+            this.muted = false;
+            this.ytPlayer = null;
+            this.ytReady = false;
+            this.ytFailed = false;
+            this.wantYoutubeStart = false;
+            this.usingFallbackIframe = false;
+        }
+
+        initSFX() {
+            try {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            } catch (e) {}
+        }
+
+        initYouTubePlayer() {
+            if (typeof YT === 'undefined' || !YT.Player) {
+                this.ytFailed = true;
+                return;
+            }
+            try {
+                this.ytPlayer = new YT.Player('yt-player', {
+                    height: '200',
+                    width: '200',
+                    videoId: YT_VIDEO_ID,
+                    playerVars: {
+                        autoplay: 0,
+                        controls: 0,
+                        loop: 1,
+                        playlist: YT_VIDEO_ID,
+                        playsinline: 1,
+                        modestbranding: 1,
+                        rel: 0
+                    },
+                    events: {
+                        onReady: () => {
+                            this.ytReady = true;
+                            try { this.ytPlayer.setVolume(80); } catch (e) {}
+                            if (this.wantYoutubeStart && !this.muted) {
+                                this.playYouTube();
+                            }
+                        },
+                        onStateChange: (ev) => {
+                            if (ev.data === YT.PlayerState.ENDED && !this.muted) {
+                                try { this.ytPlayer.playVideo(); } catch (e) {}
+                            }
+                        },
+                        onError: () => {
+                            this.ytFailed = true;
+                            if (this.wantYoutubeStart && !this.muted) {
+                                this.injectFallbackIframe();
+                            }
+                        }
+                    }
+                });
+            } catch (err) {
+                this.ytFailed = true;
+            }
+        }
+
+        injectFallbackIframe() {
+            const wrap = document.getElementById('yt-player-wrap');
+            if (!wrap) return;
+            this.usingFallbackIframe = true;
+            wrap.innerHTML = '<iframe width="200" height="200" src="https://www.youtube.com/embed/' + YT_VIDEO_ID + '?autoplay=1&loop=1&playlist=' + YT_VIDEO_ID + '&enablejsapi=1&playsinline=1" allow="autoplay; encrypted-media" frameborder="0"></iframe>';
+        }
+
+        clearFallbackIframe() {
+            const wrap = document.getElementById('yt-player-wrap');
+            if (!wrap) return;
+            this.usingFallbackIframe = false;
+            wrap.innerHTML = '<div id="yt-player"></div>';
+        }
+
+        startMusicOnUserGesture() {
+            this.initSFX();
+            this.wantYoutubeStart = true;
+            if (this.muted) {
+                this.updateMusicUI();
+                return;
+            }
+
+            if (this.ytReady && !this.ytFailed && this.ytPlayer) {
+                this.playYouTube();
+            } else if (this.ytFailed || typeof YT === 'undefined') {
+                this.injectFallbackIframe();
+            } else {
+                setTimeout(() => {
+                    if (this.wantYoutubeStart && !this.muted && !this.ytReady && !this.usingFallbackIframe) {
+                        this.injectFallbackIframe();
+                    }
+                }, 1500);
+            }
+            this.updateMusicUI();
+        }
+
+        playYouTube() {
+            if (this.muted) return;
+            if (this.ytReady && !this.ytFailed && this.ytPlayer) {
+                try {
+                    this.ytPlayer.unMute();
+                    this.ytPlayer.setVolume(80);
+                    this.ytPlayer.playVideo();
+                } catch (e) {
+                    this.injectFallbackIframe();
+                }
+            }
+            this.updateMusicUI();
+        }
+
+        pauseYouTube() {
+            if (this.ytPlayer && this.ytReady) {
+                try {
+                    this.ytPlayer.mute();
+                    this.ytPlayer.pauseVideo();
+                } catch (e) {}
+            }
+            if (this.usingFallbackIframe) {
+                this.clearFallbackIframe();
+            }
+        }
+
+        toggleMute() {
+            this.initSFX();
+            this.muted = !this.muted;
+            if (this.muted) {
+                this.pauseYouTube();
+            } else {
+                this.startMusicOnUserGesture();
+            }
+            this.updateMusicUI();
+        }
+
+        updateMusicUI() {
+            const label = document.getElementById('music-label-hud');
+            if (label) {
+                label.textContent = this.muted ? '🔇 Muziek' : '🔊 Muziek';
+            }
+        }
+
+        // --- WEB AUDIO ENKEL VOOR GELUIDSEFFECTEN ---
+        playSlash(comboStep) {
+            if (this.muted || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const bufferSize = this.ctx.sampleRate * 0.14;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                const baseFreq = comboStep === 3 ? 1100 : 1500;
+                filter.frequency.setValueAtTime(baseFreq, now);
+                filter.frequency.exponentialRampToValueAtTime(380, now + 0.13);
+                filter.Q.value = 2.2;
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.24, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            } catch (e) {}
+        }
+
+        playHit(isHeavy) {
+            if (this.muted || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(isHeavy ? 185 : 145, now);
+                osc.frequency.exponentialRampToValueAtTime(36, now + (isHeavy ? 0.22 : 0.15));
+
+                gain.gain.setValueAtTime(isHeavy ? 0.45 : 0.34, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + (isHeavy ? 0.22 : 0.15));
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.24);
+
+                // Korte metalen klik van de dolk
+                const clang = this.ctx.createOscillator();
+                const cGain = this.ctx.createGain();
+                clang.type = 'sawtooth';
+                clang.frequency.setValueAtTime(isHeavy ? 1650 : 1200, now);
+                clang.frequency.exponentialRampToValueAtTime(420, now + 0.08);
+                cGain.gain.setValueAtTime(0.12, now);
+                cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                clang.connect(cGain);
+                cGain.connect(this.ctx.destination);
+                clang.start(now);
+                clang.stop(now + 0.09);
+            } catch (e) {}
+        }
+
+        playDodge() {
+            if (this.muted || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(280, now);
+                osc.frequency.exponentialRampToValueAtTime(520, now + 0.12);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.14);
+            } catch (e) {}
+        }
+
+        playKO() {
+            if (this.muted || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(110, now);
+                osc.frequency.exponentialRampToValueAtTime(42, now + 0.65);
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(420, now);
+
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.72);
+            } catch (e) {}
+        }
+    }
+
+    const audio = new AudioManager();
+    window.onYouTubeIframeAPIReady = function () {
+        audio.initYouTubePlayer();
+    };
+
+    // -------------------------------------------------------------------------
+    // 2. PROCEDURELE HD TEXTUREN (GEZICHTEN, KLEDING, KASSEIEN, DAMASCUS STEEN)
+    // -------------------------------------------------------------------------
+    function createFaceTexture(style) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+
+        // Huidskleur basis (warm Mediterraans)
+        const skinGrad = ctx.createRadialGradient(256, 235, 30, 256, 256, 260);
+        if (style === 'aboelnar') {
+            skinGrad.addColorStop(0, '#e3b290');
+            skinGrad.addColorStop(0.65, '#cfa07d');
+            skinGrad.addColorStop(1, '#a97a5a');
+        } else {
+            skinGrad.addColorStop(0, '#e6b896');
+            skinGrad.addColorStop(0.65, '#d1a17f');
+            skinGrad.addColorStop(1, '#ad7d5c');
+        }
+        ctx.fillStyle = skinGrad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Subtiele baardstoppels op kaak en kin
+        ctx.fillStyle = 'rgba(42, 32, 26, 0.14)';
+        ctx.beginPath();
+        ctx.ellipse(256, 395, 130, 85, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Wangen & neusbrug schaduw
+        ctx.fillStyle = 'rgba(135, 76, 48, 0.18)';
+        ctx.beginPath();
+        ctx.ellipse(256, 265, 22, 50, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Fronslijnen (strenge, vastberaden blik uit de foto's)
+        ctx.strokeStyle = 'rgba(92, 52, 30, 0.45)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(246, 178); ctx.lineTo(250, 206);
+        ctx.moveTo(266, 178); ctx.lineTo(262, 206);
+        ctx.stroke();
+
+        // Dikke donkere wenkbrauwen
+        ctx.fillStyle = '#14100e';
+        // Linker wenkbrauw
+        ctx.beginPath();
+        ctx.moveTo(148, 198);
+        ctx.quadraticCurveTo(192, 176, 240, 196);
+        ctx.lineTo(236, 212);
+        ctx.quadraticCurveTo(190, 196, 150, 210);
+        ctx.closePath();
+        ctx.fill();
+        // Rechter wenkbrauw
+        ctx.beginPath();
+        ctx.moveTo(364, 198);
+        ctx.quadraticCurveTo(320, 176, 272, 196);
+        ctx.lineTo(276, 212);
+        ctx.quadraticCurveTo(322, 196, 362, 210);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ogen (expressief & scherp)
+        const drawEye = (cx, cy) => {
+            ctx.fillStyle = 'rgba(65, 38, 24, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 34, 18, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#f8f3ee';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 27, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#2d1a0f';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 10.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#070504';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(cx - 3.5, cy - 3.5, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#1b110c';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(cx - 28, cy - 2);
+            ctx.quadraticCurveTo(cx, cy - 16, cx + 28, cy - 2);
+            ctx.stroke();
+        };
+        drawEye(195, 226);
+        drawEye(317, 226);
+
+        // Neusvleugels
+        ctx.fillStyle = 'rgba(90, 48, 28, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(239, 294, 11, 7, 0.2, 0, Math.PI * 2);
+        ctx.ellipse(273, 294, 11, 7, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Iconische zwarte snor op textuur (ondersteunt het 3D snormodel)
+        ctx.fillStyle = '#110e0d';
+        ctx.beginPath();
+        if (style === 'aboelnar') {
+            ctx.moveTo(256, 306);
+            ctx.bezierCurveTo(216, 302, 178, 322, 158, 336);
+            ctx.bezierCurveTo(192, 344, 226, 338, 256, 326);
+            ctx.bezierCurveTo(286, 338, 320, 344, 354, 336);
+            ctx.bezierCurveTo(334, 322, 296, 302, 256, 306);
+        } else {
+            // Abo Shehab: krachtige snor met licht omhoog gekrulde punten
+            ctx.moveTo(256, 304);
+            ctx.bezierCurveTo(212, 302, 176, 328, 146, 322);
+            ctx.bezierCurveTo(175, 344, 224, 340, 256, 327);
+            ctx.bezierCurveTo(288, 340, 337, 344, 366, 322);
+            ctx.bezierCurveTo(336, 328, 300, 302, 256, 304);
+        }
+        ctx.fill();
+
+        // Mond (licht geopend in gevechtskreet zoals op de foto's)
+        ctx.fillStyle = '#4a1c1a';
+        ctx.beginPath();
+        ctx.ellipse(256, 350, 32, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#efe5da';
+        ctx.fillRect(236, 341, 40, 6);
+        ctx.fillStyle = '#b4695d';
+        ctx.beginPath();
+        ctx.ellipse(256, 360, 28, 6, 0, 0, Math.PI);
+        ctx.fill();
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+    }
+
+    // Gestreept vest voor Abo El Nar (rood, goud, roomwit, donkerbruin met zwarte bies)
+    function createStripedVestTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const palette = ['#211510', '#d8a648', '#8f241c', '#ead9b7', '#261a12', '#c47b2b', '#6d1d18', '#e2c997'];
+        const stripeH = 12;
+        for (let y = 0; y < 256; y += stripeH) {
+            ctx.fillStyle = palette[(y / stripeH) % palette.length];
+            ctx.fillRect(0, y, 256, stripeH);
+            ctx.fillStyle = 'rgba(0,0,0,0.18)';
+            ctx.fillRect(0, y, 256, 2);
+        }
+        // Fijne geweven textuur
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        for (let x = 0; x < 256; x += 6) {
+            ctx.fillRect(x, 0, 2, 256);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+    }
+
+    // Versierde heupband voor Abo Shehab
+    function createSashTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#3f3424';
+        ctx.fillRect(0, 0, 256, 128);
+        ctx.strokeStyle = '#c8a35a';
+        ctx.lineWidth = 4;
+        for (let x = 0; x < 256; x += 24) {
+            ctx.beginPath();
+            ctx.moveTo(x, 12);
+            ctx.lineTo(x + 12, 64);
+            ctx.lineTo(x, 116);
+            ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(218, 178, 92, 0.35)';
+        ctx.fillRect(0, 0, 256, 10);
+        ctx.fillRect(0, 118, 256, 10);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+    }
+
+    // Kasseienplein (Bab Al-Hara)
+    function createCobbleTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#6c5a46';
+        ctx.fillRect(0, 0, 512, 512);
+
+        const rows = 12;
+        const cols = 10;
+        const rh = 512 / rows;
+        const cw = 512 / cols;
+        for (let r = 0; r < rows; r++) {
+            const offset = (r % 2) * (cw * 0.5);
+            for (let col = -1; col <= cols; col++) {
+                const x = col * cw + offset + 3;
+                const y = r * rh + 3;
+                const shade = 148 + Math.floor(Math.random() * 40);
+                ctx.fillStyle = 'rgb(' + (shade + 12) + ',' + (shade - 2) + ',' + (shade - 22) + ')';
+                ctx.fillRect(x, y, cw - 6, rh - 6);
+                ctx.fillStyle = 'rgba(255,245,220,0.12)';
+                ctx.fillRect(x, y, cw - 6, 4);
+            }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(9, 9);
+        return tex;
+    }
+
+    // Damascener Ablaq zandsteen geveltextuur
+    function createDamascusWallTexture(altBand) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const rows = 12;
+        const rh = 512 / rows;
+        for (let r = 0; r < rows; r++) {
+            const darkRow = altBand && (r % 3 === 0);
+            ctx.fillStyle = darkRow ? '#998268' : '#d8c09d';
+            ctx.fillRect(0, r * rh, 512, rh);
+            ctx.strokeStyle = 'rgba(72, 54, 38, 0.35)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, r * rh);
+            ctx.lineTo(512, r * rh);
+            ctx.stroke();
+
+            const cols = 6;
+            const cw = 512 / cols;
+            const off = (r % 2) * (cw * 0.5);
+            for (let col = 0; col <= cols; col++) {
+                ctx.beginPath();
+                ctx.moveTo(col * cw + off, r * rh);
+                ctx.lineTo(col * cw + off, (r + 1) * rh);
+                ctx.stroke();
+            }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 2);
+        return tex;
+    }
+
+    // Portretjes op het startscherm tekenen
+    function drawCharacterPortraits() {
+        const drawPortrait = (canvasId, style) => {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            const bg = ctx.createRadialGradient(w / 2, h / 2, 8, w / 2, h / 2, w * 0.7);
+            bg.addColorStop(0, style === 'aboelnar' ? '#5c3b21' : '#6b4f2b');
+            bg.addColorStop(1, '#1a1109');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, w, h);
+
+            // Schouders / kleding
+            if (style === 'aboelnar') {
+                ctx.fillStyle = '#f2ece1';
+                ctx.beginPath();
+                ctx.ellipse(w / 2, h + 6, 40, 28, 0, Math.PI, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#992a20';
+                ctx.fillRect(22, h - 22, 16, 24);
+                ctx.fillRect(w - 38, h - 22, 16, 24);
+                ctx.fillStyle = '#e0ae49';
+                ctx.fillRect(22, h - 14, 16, 4);
+                ctx.fillRect(w - 38, h - 14, 16, 4);
+            } else {
+                ctx.fillStyle = '#8b7b5c';
+                ctx.beginPath();
+                ctx.ellipse(w / 2, h + 6, 42, 30, 0, Math.PI, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#5c4d38';
+                ctx.fillRect(w / 2 - 4, h - 24, 8, 24);
+            }
+
+            // Hoofd
+            ctx.fillStyle = '#d9a986';
+            ctx.beginPath();
+            ctx.ellipse(w / 2, h * 0.54, 21, 24, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Tulband
+            ctx.fillStyle = style === 'aboelnar' ? '#141418' : '#c78c3a';
+            ctx.beginPath();
+            ctx.ellipse(w / 2, h * 0.30, 26, 16, 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (style === 'aboelnar') {
+                // Zwarte staart van tulband over schouder
+                ctx.beginPath();
+                ctx.moveTo(w * 0.68, h * 0.35);
+                ctx.quadraticCurveTo(w * 0.85, h * 0.55, w * 0.80, h * 0.88);
+                ctx.lineTo(w * 0.68, h * 0.86);
+                ctx.closePath();
+                ctx.fill();
+            } else {
+                ctx.strokeStyle = '#9e6821';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(w / 2, h * 0.32, 22, Math.PI * 1.1, Math.PI * 1.9);
+                ctx.stroke();
+            }
+
+            // Wenkbrauwen & Ogen
+            ctx.fillStyle = '#140f0c';
+            ctx.fillRect(w / 2 - 14, h * 0.45, 10, 3);
+            ctx.fillRect(w / 2 + 4, h * 0.45, 10, 3);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(w / 2 - 12, h * 0.50, 7, 4);
+            ctx.fillRect(w / 2 + 5, h * 0.50, 7, 4);
+            ctx.fillStyle = '#1b0f0a';
+            ctx.fillRect(w / 2 - 10, h * 0.50, 3, 4);
+            ctx.fillRect(w / 2 + 7, h * 0.50, 3, 4);
+
+            // Snor
+            ctx.fillStyle = '#110d0b';
+            ctx.beginPath();
+            ctx.moveTo(w / 2, h * 0.60);
+            ctx.quadraticCurveTo(w / 2 - 12, h * 0.59, w / 2 - 16, h * 0.64);
+            ctx.quadraticCurveTo(w / 2 - 6, h * 0.67, w / 2, h * 0.64);
+            ctx.quadraticCurveTo(w / 2 + 6, h * 0.67, w / 2 + 16, h * 0.64);
+            ctx.quadraticCurveTo(w / 2 + 12, h * 0.59, w / 2, h * 0.60);
+            ctx.fill();
+        };
+
+        drawPortrait('portrait-1', 'aboelnar');
+        drawPortrait('portrait-2', 'aboshehab');
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. THREE.JS SCENE, CAMERA, VERLICHTING & BAB AL-HARA OMGEVING
+    // -------------------------------------------------------------------------
+    let scene, camera, renderer;
+    let lanternLights = [];
+    let spectators = [];
+    let impactParticles = [];
+    const ARENA_RADIUS = 10.5;
+
+    function initScene() {
+        const container = document.getElementById('game-container');
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xd99b62);
+        scene.fog = new THREE.FogExp2(0xd69b66, 0.017);
+
+        camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 140);
+        camera.position.set(0, 6.2, 12.5);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // Warm gouden namiddaglicht van Oud-Damascus
+        const hemiLight = new THREE.HemisphereLight(0xffe7c2, 0x5c3c22, 0.85);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xfff0d4, 1.35);
+        sunLight.position.set(16, 26, 14);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 2;
+        sunLight.shadow.camera.far = 65;
+        sunLight.shadow.camera.left = -20;
+        sunLight.shadow.camera.right = 20;
+        sunLight.shadow.camera.top = 20;
+        sunLight.shadow.camera.bottom = -20;
+        sunLight.shadow.bias = -0.0005;
+        scene.add(sunLight);
+
+        const fillLight = new THREE.DirectionalLight(0xffb56b, 0.4);
+        fillLight.position.set(-14, 10, -12);
+        scene.add(fillLight);
+
+        buildBabAlHaraEnvironment();
+        buildSpectatorCrowd();
+    }
+
+    function buildBabAlHaraEnvironment() {
+        // Kasseienplein
+        const groundMat = new THREE.MeshStandardMaterial({
+            map: createCobbleTexture(),
+            roughness: 0.92,
+            metalness: 0.05
+        });
+        const ground = new THREE.Mesh(new THREE.CircleGeometry(28, 48), groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Decoratieve stenen ring om de vechtcirkel
+        const ringGeo = new THREE.RingGeometry(ARENA_RADIUS - 0.15, ARENA_RADIUS + 0.2, 48);
+        const ringMat = new THREE.MeshStandardMaterial({ color: 0xb69567, roughness: 0.9 });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.015;
+        ring.receiveShadow = true;
+        scene.add(ring);
+
+        // Oude Syrische gebouwen rond het plein
+        const wallTex1 = createDamascusWallTexture(true);
+        const wallTex2 = createDamascusWallTexture(false);
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x54341d, roughness: 0.85 });
+        const awningMat1 = new THREE.MeshStandardMaterial({ color: 0x8f291e, roughness: 0.9, side: THREE.DoubleSide });
+        const awningMat2 = new THREE.MeshStandardMaterial({ color: 0xc2934b, roughness: 0.9, side: THREE.DoubleSide });
+        const archDarkMat = new THREE.MeshStandardMaterial({ color: 0x1d130c, roughness: 0.95 });
+        const clayMat = new THREE.MeshStandardMaterial({ color: 0xb6623a, roughness: 0.82 });
+
+        const buildingCount = 12;
+        const buildRadius = 17.8;
+
+        for (let i = 0; i < buildingCount; i++) {
+            const angle = (i / buildingCount) * Math.PI * 2;
+            const grp = new THREE.Group();
+            grp.position.set(Math.cos(angle) * buildRadius, 0, Math.sin(angle) * buildRadius);
+            grp.lookAt(0, 0, 0);
+
+            const bWidth = 7.6 + (i % 3) * 0.9;
+            const bHeight = 7.8 + (i % 4) * 1.4;
+            const bDepth = 5.5;
+
+            const wallMat = new THREE.MeshStandardMaterial({
+                map: i % 2 === 0 ? wallTex1 : wallTex2,
+                roughness: 0.88
+            });
+
+            // Hoofdgebouw
+            const mainBox = new THREE.Mesh(new THREE.BoxGeometry(bWidth, bHeight, bDepth), wallMat);
+            mainBox.position.set(0, bHeight / 2, -bDepth / 2);
+            mainBox.castShadow = true;
+            mainBox.receiveShadow = true;
+            grp.add(mainBox);
+
+            // Dakrand / borstwering
+            const parapet = new THREE.Mesh(new THREE.BoxGeometry(bWidth + 0.3, 0.65, 0.6), wallMat);
+            parapet.position.set(0, bHeight + 0.32, 0.05);
+            grp.add(parapet);
+
+            // Boogdeur of steeg-ingang
+            const doorW = i % 3 === 0 ? 2.5 : 1.7;
+            const doorH = 3.0;
+            const door = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.25), archDarkMat);
+            door.position.set(0, doorH / 2, 0.05);
+            grp.add(door);
+
+            const archTop = new THREE.Mesh(new THREE.CylinderGeometry(doorW / 2, doorW / 2, 0.26, 16), archDarkMat);
+            archTop.rotation.x = Math.PI / 2;
+            archTop.position.set(0, doorH, 0.05);
+            grp.add(archTop);
+
+            // Houten deurpanelen
+            if (i % 3 !== 0) {
+                const woodDoor = new THREE.Mesh(new THREE.BoxGeometry(doorW - 0.16, doorH - 0.1, 0.3), woodMat);
+                woodDoor.position.set(0, doorH / 2, 0.08);
+                grp.add(woodDoor);
+            }
+
+            // Houten Mashrabiya balkon op de 1e verdieping
+            if (i % 2 === 0) {
+                const balcony = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.2, 1.15), woodMat);
+                balcony.position.set(0, 5.1, 0.55);
+                balcony.castShadow = true;
+                grp.add(balcony);
+
+                // Warm licht achter het raamrooster
+                const winGlow = new THREE.Mesh(
+                    new THREE.PlaneGeometry(2.6, 1.3),
+                    new THREE.MeshBasicMaterial({ color: 0xffc670 })
+                );
+                winGlow.position.set(0, 5.1, 1.14);
+                grp.add(winGlow);
+
+                // Houten spijlen over het raam
+                for (let s = -1.0; s <= 1.0; s += 0.5) {
+                    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.35, 0.06), woodMat);
+                    bar.position.set(s, 5.1, 1.16);
+                    grp.add(bar);
+                }
+            }
+
+            // Marktkraam luifel
+            if (i % 3 === 1) {
+                const awning = new THREE.Mesh(
+                    new THREE.PlaneGeometry(4.4, 2.1),
+                    i % 2 === 0 ? awningMat1 : awningMat2
+                );
+                awning.position.set(0, 3.5, 1.0);
+                awning.rotation.x = -Math.PI / 2.8;
+                awning.castShadow = true;
+                grp.add(awning);
+            }
+
+            // Terracotta kruiken naast de ingang
+            if (i % 2 === 1) {
+                const jar = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), clayMat);
+                jar.scale.set(1, 1.45, 1);
+                jar.position.set(2.2, 0.5, 0.65);
+                jar.castShadow = true;
+                grp.add(jar);
+
+                const jarNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.35, 10), clayMat);
+                jarNeck.position.set(2.2, 1.02, 0.65);
+                grp.add(jarNeck);
+            }
+
+            // Hangende koperen lantaarn op elk 3e gebouw
+            if (i % 3 === 0) {
+                const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 1.1), woodMat);
+                bracket.position.set(1.9, 4.1, 0.55);
+                grp.add(bracket);
+
+                const bulb = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.22, 0),
+                    new THREE.MeshBasicMaterial({ color: 0xffd27a })
+                );
+                bulb.position.set(1.9, 3.82, 1.0);
+                grp.add(bulb);
+
+                const pLight = new THREE.PointLight(0xffaa44, 0.9, 13);
+                pLight.position.set(1.9, 3.7, 1.1);
+                grp.add(pLight);
+                lanternLights.push({ light: pLight, base: 0.9, phase: i * 1.7 });
+            }
+
+            scene.add(grp);
+        }
+
+        // Bogen/waslijnen hoog boven het plein voor extra Bab Al-Hara-sfeer
+        const archMat = new THREE.MeshStandardMaterial({ map: wallTex1, roughness: 0.9 });
+        for (let a = 0; a < 2; a++) {
+            const bridge = new THREE.Mesh(new THREE.BoxGeometry(28, 1.2, 1.4), archMat);
+            bridge.position.set(0, 10.6, a === 0 ? -10.5 : 10.5);
+            bridge.castShadow = true;
+            scene.add(bridge);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. 3D PERSONAGES: ABO EL NAR & ABO SHEHAB (GEBASEERD OP DE FOTO'S)
+    // -------------------------------------------------------------------------
+    function createShibriyaDagger() {
+        const dagger = new THREE.Group();
+
+        // Versierd donker houten/beenderen handvat
+        const handle = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.032, 0.038, 0.18, 10),
+            new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.6 })
+        );
+        handle.rotation.x = Math.PI / 2;
+        dagger.add(handle);
+
+        // Zilveren pareerstang
+        const guard = new THREE.Mesh(
+            new THREE.BoxGeometry(0.11, 0.045, 0.03),
+            new THREE.MeshStandardMaterial({ color: 0xd9c08c, metalness: 0.75, roughness: 0.3 })
+        );
+        guard.position.z = 0.09;
+        dagger.add(guard);
+
+        // Glanzend licht gebogen Syrisch mes (Shibriya)
+        const bladeMat = new THREE.MeshStandardMaterial({
+            color: 0xeaf0f6,
+            metalness: 0.88,
+            roughness: 0.16
+        });
+        const bladeBase = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.055, 0.28), bladeMat);
+        bladeBase.position.set(0, 0.005, 0.23);
+        dagger.add(bladeBase);
+
+        const bladeTip = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.20, 4), bladeMat);
+        bladeTip.rotation.x = Math.PI / 2 - 0.18;
+        bladeTip.rotation.z = Math.PI / 4;
+        bladeTip.scale.set(0.35, 1, 1);
+        bladeTip.position.set(0, 0.028, 0.45);
+        dagger.add(bladeTip);
+
+        // Zichtbare lichtboog tijdens de mesaanval
+        const trailGeo = new THREE.RingGeometry(0.28, 0.85, 18, 1, -0.7, 1.4);
+        const trailMat = new THREE.MeshBasicMaterial({
+            color: 0xffe49e,
+            transparent: true,
+            opacity: 0,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        });
+        const slashTrail = new THREE.Mesh(trailGeo, trailMat);
+        slashTrail.rotation.x = Math.PI / 2;
+        slashTrail.position.set(0, 0.02, 0.32);
+        dagger.add(slashTrail);
+        dagger.userData.slashTrail = slashTrail;
+
+        return dagger;
+    }
+
+    function buildFighterRig(style) {
+        const root = new THREE.Group();
+        const flashMeshes = [];
+
+        const registerMat = (mat) => {
+            flashMeshes.push(mat);
+            return mat;
+        };
+
+        const skinMat = registerMat(new THREE.MeshStandardMaterial({ color: 0xd6a582, roughness: 0.65 }));
+        const faceTex = createFaceTexture(style);
+        const faceMat = registerMat(new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.6 }));
+        const hairMat = registerMat(new THREE.MeshStandardMaterial({ color: 0x110e0d, roughness: 0.85 }));
+        const shoeMat = registerMat(new THREE.MeshStandardMaterial({ color: 0x1e1510, roughness: 0.85 }));
+
+        const isAboElNar = (style === 'aboelnar');
+        const torsoScale = isAboElNar ? 1.0 : 1.12; // Abo Shehab iets breder gebouwd
+
+        // Heup / bekken
+        const hips = new THREE.Group();
+        hips.position.y = 0.96;
+        root.add(hips);
+
+        // Bovenlichaam pivot
+        const upperBody = new THREE.Group();
+        hips.add(upperBody);
+
+        if (isAboElNar) {
+            // === ABO EL NAR: Wit hemd + gestreept vest + zwarte tulband met lange staart ===
+            const shirtMat = registerMat(new THREE.MeshStandardMaterial({ color: 0xf0ebe1, roughness: 0.8 }));
+            const vestMat = registerMat(new THREE.MeshStandardMaterial({ map: createStripedVestTexture(), roughness: 0.82 }));
+            const trimMat = registerMat(new THREE.MeshStandardMaterial({ color: 0x171311, roughness: 0.85 }));
+            const pantsMat = registerMat(new THREE.MeshStandardMaterial({ color: 0x1f1e22, roughness: 0.88 }));
+
+            // Hemd torso
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.24, 0.62, 16), shirtMat);
+            torso.position.y = 0.32;
+            torso.castShadow = true;
+            upperBody.add(torso);
+
+            // Gestreept vest (linker- en rechterpaneel + rug)
+            const vestBack = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.26, 0.60, 16, 1, false, Math.PI * 0.22, Math.PI * 1.56), vestMat);
+            vestBack.position.y = 0.32;
+            vestBack.castShadow = true;
+            upperBody.add(vestBack);
+
+            // Zwarte V-bies op het vest
+            const lapelL = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.56, 0.05), trimMat);
+            lapelL.position.set(-0.11, 0.32, 0.24);
+            lapelL.rotation.z = -0.14;
+            upperBody.add(lapelL);
+
+            const lapelR = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.56, 0.05), trimMat);
+            lapelR.position.set(0.11, 0.32, 0.24);
+            lapelR.rotation.z = 0.14;
+            upperBody.add(lapelR);
+
+            // Donkere heupband
+            const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.27, 0.14, 16), trimMat);
+            belt.position.y = 0.02;
+            upperBody.add(belt);
+
+            // Wijde donkere sirwal broek
+            const sirwalPelvis = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), pantsMat);
+            sirwalPelvis.scale.set(1.08, 0.85, 0.95);
+            sirwalPelvis.position.y = -0.12;
+            hips.add(sirwalPelvis);
+
+            upperBody.userData.sleeveMat = shirtMat;
+            hips.userData.pantsMat = pantsMat;
+        } else {
+            // === ABO SHEHAB: Olijfkleurige open jas + gevlochten tuniek + gouden tulband + dolkschede ===
+            const coatMat = registerMat(new THREE.MeshStandardMaterial({ color: 0x877758, roughness: 0.86 }));
+            const tunicMat = registerMat(new THREE.MeshStandardMaterial({ color: 0x76684f, roughness: 0.84 }));
+            const braidMat = registerMat(new THREE.MeshStandardMaterial({ color: 0x2d2318, roughness: 0.9 }));
+            const collarMat = registerMat(new THREE.MeshStandardMaterial({ color: 0xe8dcc4, roughness: 0.8 }));
+            const sashMat = registerMat(new THREE.MeshStandardMaterial({ map: createSashTexture(), roughness: 0.82 }));
+            const pantsMat = registerMat(new THREE.MeshStandardMaterial({ color: 0x7a6b50, roughness: 0.88 }));
+
+            // Binnentuniek
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.27, 0.64, 16), tunicMat);
+            torso.position.y = 0.32;
+            torso.castShadow = true;
+            upperBody.add(torso);
+
+            // Gevlochten knopenrij op de borst (zoals op de foto)
+            const braid = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.44, 0.04), braidMat);
+            braid.position.set(0, 0.36, 0.27);
+            upperBody.add(braid);
+
+            // Roomwitte kraag
+            const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.1, 14), collarMat);
+            collar.position.set(0, 0.63, 0.02);
+            upperBody.add(collar);
+
+            // Open olijfkleurige jas links, rechts en rug
+            const coatBack = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.34, 0.72, 16, 1, false, Math.PI * 0.24, Math.PI * 1.52), coatMat);
+            coatBack.position.y = 0.28;
+            coatBack.castShadow = true;
+            upperBody.add(coatBack);
+
+            // Versierde heupband
+            const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.31, 0.18, 16), sashMat);
+            sash.position.y = 0.02;
+            upperBody.add(sash);
+
+            // Versierde dolkschede schuin in de heupband (iconisch detail uit de foto)
+            const scabbard = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.035, 0.025, 0.24, 10),
+                new THREE.MeshStandardMaterial({ color: 0x1b1510, roughness: 0.5 })
+            );
+            scabbard.position.set(-0.08, 0.12, 0.29);
+            scabbard.rotation.z = 0.42;
+            scabbard.rotation.x = 0.2;
+            upperBody.add(scabbard);
+
+            const scabbardBand = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.039, 0.039, 0.035, 10),
+                new THREE.MeshStandardMaterial({ color: 0xe6d4a3, metalness: 0.6, roughness: 0.3 })
+            );
+            scabbardBand.position.set(-0.09, 0.16, 0.30);
+            scabbardBand.rotation.z = 0.42;
+            upperBody.add(scabbardBand);
+
+            // Wijde olijfkleurige sirwal broek
+            const sirwalPelvis = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), pantsMat);
+            sirwalPelvis.scale.set(1.12, 0.9, 1.0);
+            sirwalPelvis.position.y = -0.14;
+            hips.add(sirwalPelvis);
+
+            upperBody.userData.sleeveMat = coatMat;
+            hips.userData.pantsMat = pantsMat;
+        }
+
+        // Nek & Hoofd
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 0.68, 0);
+        upperBody.add(headGroup);
+
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.14, 12), skinMat);
+        neck.position.y = 0.05;
+        headGroup.add(neck);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 24, 20), faceMat);
+        head.scale.set(0.96, 1.08, 1.0);
+        head.position.y = 0.21;
+        head.rotation.y = -Math.PI / 2; // Richt gezicht naar +Z
+        head.castShadow = true;
+        headGroup.add(head);
+
+        // 3D Neus
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.075, 8), skinMat);
+        nose.rotation.x = Math.PI / 2;
+        nose.position.set(0, 0.20, 0.195);
+        headGroup.add(nose);
+
+        // 3D Oren
+        const earL = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), skinMat);
+        earL.scale.set(0.5, 1.2, 0.8);
+        earL.position.set(-0.185, 0.20, 0.0);
+        headGroup.add(earL);
+        const earR = earL.clone();
+        earR.position.x = 0.185;
+        headGroup.add(earR);
+
+        // 3D Snor (herkenbare krachtige snor)
+        const stacheL = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.026, 0.11, 8), hairMat);
+        stacheL.position.set(-0.048, 0.145, 0.182);
+        stacheL.rotation.z = isAboElNar ? 1.38 : 1.65;
+        stacheL.rotation.y = 0.22;
+        headGroup.add(stacheL);
+
+        const stacheR = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.026, 0.11, 8), hairMat);
+        stacheR.position.set(0.048, 0.145, 0.182);
+        stacheR.rotation.z = isAboElNar ? -1.38 : -1.65;
+        stacheR.rotation.y = -0.22;
+        headGroup.add(stacheR);
+
+        // Tulband
+        const turbanColor = isAboElNar ? 0x121216 : 0xc48636;
+        const turbanMat = registerMat(new THREE.MeshStandardMaterial({ color: turbanColor, roughness: 0.88 }));
+
+        const turbanCrown = new THREE.Mesh(new THREE.SphereGeometry(0.215, 20, 14), turbanMat);
+        turbanCrown.scale.set(1.06, 0.78, 1.06);
+        turbanCrown.position.y = 0.34;
+        turbanCrown.castShadow = true;
+        headGroup.add(turbanCrown);
+
+        const turbanBand1 = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.062, 10, 24), turbanMat);
+        turbanBand1.rotation.x = Math.PI / 2 + 0.12;
+        turbanBand1.position.set(0, 0.32, 0.01);
+        headGroup.add(turbanBand1);
+
+        const turbanBand2 = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.052, 10, 24), turbanMat);
+        turbanBand2.rotation.x = Math.PI / 2 - 0.14;
+        turbanBand2.position.set(0, 0.37, 0);
+        headGroup.add(turbanBand2);
+
+        if (isAboElNar) {
+            // Lange zwarte tulbandstaart over de linkerschouder (zoals op de foto)
+            const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.56, 10), turbanMat);
+            tail.position.set(0.19, 0.05, -0.05);
+            tail.rotation.z = -0.22;
+            tail.rotation.x = 0.1;
+            tail.castShadow = true;
+            headGroup.add(tail);
+        }
+
+        // Armen (volledig geleed met schouders en onderarmen)
+        const sleeveMat = upperBody.userData.sleeveMat;
+
+        const buildArm = (isRight) => {
+            const side = isRight ? -1 : 1;
+            const shoulder = new THREE.Group();
+            shoulder.position.set(side * (0.33 * torsoScale), 0.56, 0);
+            upperBody.add(shoulder);
+
+            const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.078, 0.32, 12), sleeveMat);
+            upperArm.position.y = -0.15;
+            upperArm.castShadow = true;
+            shoulder.add(upperArm);
+
+            const elbow = new THREE.Group();
+            elbow.position.y = -0.30;
+            shoulder.add(elbow);
+
+            const foreArm = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.062, 0.28, 12), sleeveMat);
+            foreArm.position.y = -0.13;
+            foreArm.castShadow = true;
+            elbow.add(foreArm);
+
+            const hand = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 10), skinMat);
+            hand.position.y = -0.29;
+            elbow.add(hand);
+
+            return { shoulder, elbow, hand };
+        };
+
+        const rightArm = buildArm(true);
+        const leftArm = buildArm(false);
+
+        // Plaats het Syrische mes (Shibriya) in de rechterhand
+        const dagger = createShibriyaDagger();
+        dagger.position.set(0, -0.31, 0.05);
+        rightArm.elbow.add(dagger);
+
+        // Benen
+        const pantsMat = hips.userData.pantsMat;
+        const buildLeg = (isRight) => {
+            const side = isRight ? -1 : 1;
+            const hip = new THREE.Group();
+            hip.position.set(side * 0.14, -0.05, 0);
+            hips.add(hip);
+
+            const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.105, 0.48, 12), pantsMat);
+            thigh.position.y = -0.24;
+            thigh.castShadow = true;
+            hip.add(thigh);
+
+            const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.062, 0.42, 10), pantsMat);
+            shin.position.y = -0.66;
+            shin.castShadow = true;
+            hip.add(shin);
+
+            const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.25), shoeMat);
+            shoe.position.set(0, -0.87, 0.05);
+            shoe.castShadow = true;
+            hip.add(shoe);
+
+            return hip;
+        };
+
+        const rightLeg = buildLeg(true);
+        const leftLeg = buildLeg(false);
+
+        // Grondschaduw-ring onder de speler voor extra duidelijkheid
+        const indicator = new THREE.Mesh(
+            new THREE.RingGeometry(0.45, 0.56, 24),
+            new THREE.MeshBasicMaterial({
+                color: 0xffd166,
+                transparent: true,
+                opacity: 0,
+                side: THREE.DoubleSide
+            })
+        );
+        indicator.rotation.x = -Math.PI / 2;
+        indicator.position.y = 0.03;
+        root.add(indicator);
+
+        scene.add(root);
+
+        return {
+            root,
+            hips,
+            upperBody,
+            headGroup,
+            rightArm,
+            leftArm,
+            rightLeg,
+            leftLeg,
+            dagger,
+            indicator,
+            flashMeshes
+        };
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. DYNAMISCHE TOESCHOUWERS (MAKEN RUIMTE ALS VECHTERS BEWEGEN)
+    // -------------------------------------------------------------------------
+    function buildSpectatorCrowd() {
+        const robeColors = [0x3d332a, 0x695944, 0x26262b, 0x826c4c, 0x543828, 0xd9cfc1, 0x454c3b];
+        const hatColors = [0xf2ece1, 0x16161a, 0xb87d35, 0x7a1e1a, 0xc9bca3];
+        const skinColors = [0xd6a582, 0xc99672, 0xdfaf8c, 0xbc8864];
+
+        const count = 30;
+        for (let i = 0; i < count; i++) {
+            const baseAngle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.09;
+            const baseRadius = 8.4 + (i % 3) * 1.15 + Math.random() * 0.5;
+            const grp = new THREE.Group();
+
+            const robeMat = new THREE.MeshStandardMaterial({
+                color: robeColors[i % robeColors.length],
+                roughness: 0.9
+            });
+            const skinMat = new THREE.MeshStandardMaterial({
+                color: skinColors[i % skinColors.length],
+                roughness: 0.7
+            });
+            const hatMat = new THREE.MeshStandardMaterial({
+                color: hatColors[i % hatColors.length],
+                roughness: 0.85
+            });
+
+            // Lichaam
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 1.32, 10), robeMat);
+            body.position.y = 0.66;
+            body.castShadow = true;
+            body.receiveShadow = true;
+            grp.add(body);
+
+            // Hoofd
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), skinMat);
+            head.position.y = 1.48;
+            head.castShadow = true;
+            grp.add(head);
+
+            // Snor
+            const stache = new THREE.Mesh(
+                new THREE.BoxGeometry(0.12, 0.025, 0.03),
+                new THREE.MeshStandardMaterial({ color: 0x14100d })
+            );
+            stache.position.set(0, 1.44, 0.16);
+            grp.add(stache);
+
+            // Hoofddeksel (kufi, tulband of fez)
+            if (i % 3 === 0) {
+                const turban = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.055, 8, 16), hatMat);
+                turban.rotation.x = Math.PI / 2;
+                turban.position.y = 1.58;
+                grp.add(turban);
+            } else if (i % 3 === 1) {
+                const kufi = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.12, 12), hatMat);
+                kufi.position.y = 1.60;
+                grp.add(kufi);
+            } else {
+                const fez = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.18, 12), hatMat);
+                fez.position.y = 1.63;
+                grp.add(fez);
+            }
+
+            // Armen die kunnen juichen
+            const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.52, 8), robeMat);
+            armL.position.set(0.30, 1.05, 0);
+            grp.add(armL);
+            const armR = armL.clone();
+            armR.position.x = -0.30;
+            grp.add(armR);
+
+            const sx = Math.cos(baseAngle) * baseRadius;
+            const sz = Math.sin(baseAngle) * baseRadius;
+            grp.position.set(sx, 0, sz);
+            grp.scale.setScalar(0.92 + Math.random() * 0.15);
+            scene.add(grp);
+
+            spectators.push({
+                group: grp,
+                armL,
+                armR,
+                basePos: new THREE.Vector3(sx, 0, sz),
+                currentPos: new THREE.Vector3(sx, 0, sz),
+                phase: Math.random() * Math.PI * 2,
+                cheerTimer: 0
+            });
+        }
+    }
+
+    function triggerCrowdCheer(intense) {
+        for (let i = 0; i < spectators.length; i++) {
+            if (intense || Math.random() < 0.65) {
+                spectators[i].cheerTimer = 0.75 + Math.random() * 0.65;
+            }
+        }
+    }
+
+    function updateSpectators(dt, elapsed, f1Pos, f2Pos) {
+        const midX = (f1Pos.x + f2Pos.x) * 0.5;
+        const midZ = (f1Pos.z + f2Pos.z) * 0.5;
+
+        for (let i = 0; i < spectators.length; i++) {
+            const s = spectators[i];
+            const target = s.basePos.clone();
+
+            // Maak dynamisch ruimte zodra een van de vechters in de buurt komt
+            const pushFrom = (fighterPos) => {
+                const dx = target.x - fighterPos.x;
+                const dz = target.z - fighterPos.z;
+                const dist = Math.hypot(dx, dz);
+                const minDist = 3.9;
+                if (dist < minDist && dist > 0.001) {
+                    const push = (minDist - dist) * 1.15;
+                    target.x += (dx / dist) * push;
+                    target.z += (dz / dist) * push;
+                }
+            };
+            pushFrom(f1Pos);
+            pushFrom(f2Pos);
+
+            // Houd toeschouwers binnen het plein (niet door de muren heen)
+            const r = Math.hypot(target.x, target.z);
+            if (r > 13.8) {
+                target.x *= 13.8 / r;
+                target.z *= 13.8 / r;
+            }
+
+            s.currentPos.lerp(target, Math.min(1, dt * 5.2));
+            s.group.position.x = s.currentPos.x;
+            s.group.position.z = s.currentPos.z;
+
+            // Kijk altijd richting het midden van het gevecht
+            const lookAngle = Math.atan2(midX - s.currentPos.x, midZ - s.currentPos.z);
+            s.group.rotation.y = lerpAngle(s.group.rotation.y, lookAngle, Math.min(1, dt * 6));
+
+            // Juich- en meekijk-animatie
+            if (s.cheerTimer > 0) {
+                s.cheerTimer -= dt;
+                const bounce = Math.abs(Math.sin(elapsed * 14 + s.phase)) * 0.24;
+                s.group.position.y = bounce;
+                s.armL.rotation.z = 2.4 + Math.sin(elapsed * 16 + s.phase) * 0.35;
+                s.armR.rotation.z = -2.4 - Math.sin(elapsed * 16 + s.phase) * 0.35;
+            } else {
+                s.group.position.y = Math.abs(Math.sin(elapsed * 2.8 + s.phase)) * 0.04;
+                s.armL.rotation.z = 0.15;
+                s.armR.rotation.z = -0.15;
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. VONKEN, ZWEVENDE SCHADECIJFERS & BANNERS
+    // -------------------------------------------------------------------------
+    function spawnImpactSparks(worldPos, count) {
+        for (let i = 0; i < count; i++) {
+            const spark = new THREE.Mesh(
+                new THREE.SphereGeometry(0.055, 6, 6),
+                new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffdf70 : 0xff5533 })
+            );
+            spark.position.copy(worldPos);
+            const vel = new THREE.Vector3(
+                (Math.random() - 0.5) * 6.5,
+                1.5 + Math.random() * 4.2,
+                (Math.random() - 0.5) * 6.5
+            );
+            scene.add(spark);
+            impactParticles.push({ mesh: spark, vel, life: 0.35 + Math.random() * 0.22 });
+        }
+    }
+
+    function updateImpactParticles(dt) {
+        for (let i = impactParticles.length - 1; i >= 0; i--) {
+            const p = impactParticles[i];
+            p.life -= dt;
+            if (p.life <= 0) {
+                scene.remove(p.mesh);
+                impactParticles.splice(i, 1);
+                continue;
+            }
+            p.vel.y -= 13 * dt;
+            p.mesh.position.addScaledVector(p.vel, dt);
+            p.mesh.scale.setScalar(Math.max(0.01, p.life * 2.2));
+        }
+    }
+
+    function spawnFloatingWorldText(worldPos, text, color, scale) {
+        const layer = document.getElementById('floating-layer');
+        if (!layer || !camera) return;
+        const proj = worldPos.clone();
+        proj.y += 2.05;
+        proj.project(camera);
+        if (proj.z > 1) return;
+
+        const x = (proj.x * 0.5 + 0.5) * window.innerWidth;
+        const y = (-proj.y * 0.5 + 0.5) * window.innerHeight;
+
+        const el = document.createElement('div');
+        el.className = 'floating-text';
+        el.textContent = text;
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+        el.style.color = color || '#ffdf6b';
+        el.style.fontSize = Math.round(24 * (scale || 1)) + 'px';
+        layer.appendChild(el);
+        setTimeout(() => {
+            if (el.parentNode) el.parentNode.removeChild(el);
+        }, 980);
+    }
+
+    function showCombatBanner(text, color) {
+        const layer = document.getElementById('combat-banner-layer');
+        if (!layer) return;
+        const el = document.createElement('div');
+        el.className = 'banner-anim font-display font-extrabold fixed left-1/2 top-1/2 text-4xl sm:text-6xl tracking-wider drop-shadow-[0_6px_18px_rgba(0,0,0,0.95)]';
+        el.style.color = color || '#ffd975';
+        el.textContent = text;
+        layer.appendChild(el);
+        setTimeout(() => {
+            if (el.parentNode) el.parentNode.removeChild(el);
+        }, 1200);
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. VECHTER-KLASSE (SPELER & ACTIEVE AI + TWEERICHTINGS SCHADE)
+    // -------------------------------------------------------------------------
+    class Fighter {
+        constructor(id, name, style, startX, startZ) {
+            this.id = id;
+            this.name = name;
+            this.style = style;
+            this.rig = buildFighterRig(style);
+            this.rig.root.position.set(startX, 0, startZ);
+
+            this.maxHp = 100;
+            this.hp = 100;
+            this.isPlayer = false;
+
+            this.state = 'idle'; // idle | attack | dodge | hit | ko
+            this.stateTimer = 0;
+            this.attackDuration = 0.44;
+            this.dodgeDuration = 0.34;
+            this.hitDuration = 0.26;
+
+            this.attackCooldown = 0;
+            this.dodgeCooldown = 0;
+            this.comboStep = 0;
+            this.comboWindowTimer = 0;
+            this.isDodging = false;
+            this.hasHitThisSwing = false;
+
+            this.dodgeDir = new THREE.Vector3();
+            this.knockbackVel = new THREE.Vector3();
+            this.walkPhase = 0;
+            this.hitFlashTimer = 0;
+
+            // AI-parameters (actieve, eerlijke tegenstander)
+            this.aiDecisionTimer = 0.5;
+            this.aiAttackTimer = 1.1;
+            this.aiComboFollowup = false;
+            this.aiStrafeDir = Math.random() > 0.5 ? 1 : -1;
+            this.aiAction = 'approach';
+            this.aiDodgeCooldown = 0;
+        }
+
+        reset(x, z) {
+            this.hp = this.maxHp;
+            this.state = 'idle';
+            this.stateTimer = 0;
+            this.attackCooldown = 0;
+            this.dodgeCooldown = 0;
+            this.aiDodgeCooldown = 0;
+            this.aiAttackTimer = 1.1;
+            this.aiComboFollowup = false;
+            this.comboStep = 0;
+            this.comboWindowTimer = 0;
+            this.isDodging = false;
+            this.hasHitThisSwing = false;
+            this.hitFlashTimer = 0;
+            this.knockbackVel.set(0, 0, 0);
+            this.setRedFlash(0);
+            this.rig.root.position.set(x, 0, z);
+            this.rig.root.rotation.set(0, 0, 0);
+            this.rig.dagger.userData.slashTrail.material.opacity = 0;
+            this.rig.indicator.material.opacity = this.isPlayer ? 0.65 : 0;
+        }
+
+        getPosition() {
+            return this.rig.root.position;
+        }
+
+        setRedFlash(amount) {
+            for (let i = 0; i < this.rig.flashMeshes.length; i++) {
+                const m = this.rig.flashMeshes[i];
+                if (m.emissive) {
+                    m.emissive.setRGB(amount * 0.85, amount * 0.08, amount * 0.04);
+                }
+            }
+        }
+
+        startAttack(opponent) {
+            if (this.state === 'ko' || this.state === 'hit' || this.state === 'dodge') return false;
+            if (this.state === 'attack' || this.attackCooldown > 0) return false;
+
+            if (this.comboWindowTimer > 0 && this.comboStep < 3) {
+                this.comboStep += 1;
+            } else {
+                this.comboStep = 1;
+            }
+            this.comboWindowTimer = 0.95;
+
+            this.state = 'attack';
+            this.stateTimer = 0;
+            this.attackDuration = this.comboStep === 3 ? 0.50 : 0.40;
+            this.attackCooldown = this.comboStep === 3 ? 0.52 : 0.28;
+            this.hasHitThisSwing = false;
+
+            // Richt automatisch naar tegenstander
+            const pos = this.getPosition();
+            const oppPos = opponent.getPosition();
+            this.rig.root.rotation.y = Math.atan2(oppPos.x - pos.x, oppPos.z - pos.z);
+
+            audio.playSlash(this.comboStep);
+            if (this.isPlayer) {
+                updateComboBadge(this.comboStep);
+            }
+            return true;
+        }
+
+        startDodge(opponent) {
+            if (this.state === 'ko' || this.state === 'dodge' || this.dodgeCooldown > 0) return false;
+
+            this.state = 'dodge';
+            this.stateTimer = 0;
+            this.isDodging = true;
+            this.dodgeCooldown = 1.05;
+            this.rig.dagger.userData.slashTrail.material.opacity = 0;
+
+            const pos = this.getPosition();
+            const oppPos = opponent.getPosition();
+            const away = new THREE.Vector3(pos.x - oppPos.x, 0, pos.z - oppPos.z);
+            if (away.lengthSq() < 0.001) away.set(0, 0, -1);
+            away.normalize();
+            this.dodgeDir.copy(away);
+
+            // Blijf naar tegenstander kijken tijdens achterwaartse ontwijkstap
+            this.rig.root.rotation.y = Math.atan2(oppPos.x - pos.x, oppPos.z - pos.z);
+            audio.playDodge();
+            return true;
+        }
+
+        takeHit(damage, attackerPos, isHeavyCombo) {
+            if (this.state === 'ko') return;
+
+            // Als doelwit precies naar achteren ontwijkt -> ONTWEKEN!
+            if (this.isDodging) {
+                spawnFloatingWorldText(this.getPosition(), 'ONTWEKEN!', '#74f2ce', 1.15);
+                if (this.isPlayer) {
+                    gameStats.dodges += 1;
+                }
+                return;
+            }
+
+            this.hp = Math.max(0, this.hp - damage);
+            this.hitFlashTimer = 0.22;
+            this.setRedFlash(1);
+            this.rig.dagger.userData.slashTrail.material.opacity = 0;
+
+            if (!this.isPlayer) {
+                gameStats.hits += 1;
+            }
+
+            // Achterwaartse terugslag
+            const pos = this.getPosition();
+            const push = new THREE.Vector3(pos.x - attackerPos.x, 0, pos.z - attackerPos.z);
+            if (push.lengthSq() < 0.001) push.set(1, 0, 0);
+            push.normalize().multiplyScalar(isHeavyCombo ? 7.2 : 4.8);
+            this.knockbackVel.copy(push);
+
+            // Visuele & audio impact
+            audio.playHit(isHeavyCombo);
+            hitStopTimer = isHeavyCombo ? 0.05 : 0.035;
+            spawnImpactSparks(this.getPosition().clone().add(new THREE.Vector3(0, 1.35, 0)), isHeavyCombo ? 20 : 13);
+            triggerCameraShake(isHeavyCombo ? 0.40 : (this.isPlayer ? 0.32 : 0.24));
+            triggerCrowdCheer(true);
+
+            // Rode vignette-flits rond het scherm wanneer de speler geraakt wordt
+            if (this.isPlayer) {
+                triggerDamageVignette();
+            }
+
+            const dmgText = isHeavyCombo ? '-' + damage + '!' : '-' + damage;
+            const dmgColor = isHeavyCombo ? '#ffcf4d' : '#ff4d3b';
+            spawnFloatingWorldText(this.getPosition(), dmgText, dmgColor, isHeavyCombo ? 1.45 : 1.18);
+
+            // Update HP-balken direct!
+            updateHealthBarsUI();
+
+            if (this.hp <= 0) {
+                this.state = 'ko';
+                this.stateTimer = 0;
+                audio.playKO();
+                showCombatBanner('K.O.!', '#ff5947');
+                finishMatch(this === fighter1 ? fighter2 : fighter1);
+            } else {
+                this.state = 'hit';
+                this.stateTimer = 0;
+            }
+        }
+
+        update(dt, elapsed, opponent) {
+            if (this.attackCooldown > 0) this.attackCooldown = Math.max(0, this.attackCooldown - dt);
+            if (this.dodgeCooldown > 0) this.dodgeCooldown = Math.max(0, this.dodgeCooldown - dt);
+            if (this.aiDodgeCooldown > 0) this.aiDodgeCooldown = Math.max(0, this.aiDodgeCooldown - dt);
+            if (this.comboWindowTimer > 0) {
+                this.comboWindowTimer -= dt;
+                if (this.comboWindowTimer <= 0) {
+                    this.comboStep = 0;
+                    if (this.isPlayer) updateComboBadge(0);
+                }
+            }
+
+            if (this.hitFlashTimer > 0) {
+                this.hitFlashTimer -= dt;
+                this.setRedFlash(Math.max(0, this.hitFlashTimer / 0.22));
+            }
+
+            const pos = this.getPosition();
+            const oppPos = opponent.getPosition();
+            const toOpp = new THREE.Vector3(oppPos.x - pos.x, 0, oppPos.z - pos.z);
+            const dist = toOpp.length();
+
+            // Terugslag uitdempen
+            if (this.knockbackVel.lengthSq() > 0.01) {
+                pos.addScaledVector(this.knockbackVel, dt);
+                this.knockbackVel.multiplyScalar(Math.pow(0.05, dt));
+            }
+
+            let moveSpeed = 0;
+
+            if (this.state === 'ko') {
+                this.stateTimer += dt;
+                const fallT = Math.min(1, this.stateTimer / 0.65);
+                this.rig.root.rotation.x = -fallT * (Math.PI / 2 - 0.1);
+                this.rig.root.position.y = -fallT * 0.08;
+                this.animatePose(dt, elapsed, 0);
+                return;
+            }
+
+            if (this.state === 'hit') {
+                this.stateTimer += dt;
+                if (this.stateTimer >= this.hitDuration) {
+                    this.state = 'idle';
+                    this.stateTimer = 0;
+                }
+            } else if (this.state === 'dodge') {
+                this.stateTimer += dt;
+                const dodgeSpeed = 9.5 * (1 - (this.stateTimer / this.dodgeDuration) * 0.45);
+                pos.addScaledVector(this.dodgeDir, dodgeSpeed * dt);
+                if (this.stateTimer >= this.dodgeDuration) {
+                    this.state = 'idle';
+                    this.stateTimer = 0;
+                    this.isDodging = false;
+                }
+            } else if (this.state === 'attack') {
+                this.stateTimer += dt;
+                const attackProgress = this.stateTimer / this.attackDuration;
+
+                // Kleine voorwaartse uitval tijdens de eerste helft van de slag
+                if (attackProgress < 0.45 && dist > 1.35) {
+                    const fwd = new THREE.Vector3(Math.sin(this.rig.root.rotation.y), 0, Math.cos(this.rig.root.rotation.y));
+                    pos.addScaledVector(fwd, 4.2 * dt);
+                }
+
+                // Zichtbare lichtboog van de dolk
+                const trail = this.rig.dagger.userData.slashTrail;
+                trail.material.opacity = (attackProgress > 0.18 && attackProgress < 0.72)
+                    ? Math.sin(((attackProgress - 0.18) / 0.54) * Math.PI) * 0.78
+                    : 0;
+
+                // 100% BETROUWBARE TWEERICHTINGS HIT-DETECTIE (Speler -> AI én AI -> Speler)
+                if (!this.hasHitThisSwing && attackProgress >= 0.25 && attackProgress <= 0.72) {
+                    const currentHorizDist = Math.hypot(oppPos.x - pos.x, oppPos.z - pos.z);
+                    if (currentHorizDist <= 3.5) {
+                        this.hasHitThisSwing = true;
+                        const isHeavy = (this.isPlayer && this.comboStep === 3);
+                        const dmg = this.isPlayer
+                            ? (isHeavy ? 26 : (15 + Math.floor(Math.random() * 8)))
+                            : (12 + Math.floor(Math.random() * 7));
+                        opponent.takeHit(dmg, pos, isHeavy);
+                    }
+                }
+
+                if (this.stateTimer >= this.attackDuration) {
+                    this.state = 'idle';
+                    this.stateTimer = 0;
+                    this.rig.dagger.userData.slashTrail.material.opacity = 0;
+                }
+            } else {
+                // Vrij bewegen (Speler of AI)
+                let moveVec = new THREE.Vector3();
+                if (this.isPlayer) {
+                    moveVec = computePlayerMoveVector();
+                } else {
+                    moveVec = this.computeAI(dt, opponent, dist, toOpp);
+                }
+
+                if (moveVec.lengthSq() > 0.001) {
+                    moveVec.normalize();
+                    const baseSpeed = this.style === 'aboelnar' ? 5.2 : 4.85;
+                    pos.addScaledVector(moveVec, baseSpeed * dt);
+                    moveSpeed = baseSpeed;
+                }
+
+                // Blijf altijd richting de tegenstander gericht in gevechtshouding
+                if (dist > 0.05) {
+                    const targetYaw = Math.atan2(oppPos.x - pos.x, oppPos.z - pos.z);
+                    this.rig.root.rotation.y = lerpAngle(this.rig.root.rotation.y, targetYaw, Math.min(1, dt * 11));
+                }
+            }
+
+            // Voorkom dat de twee vechters door elkaar heen lopen
+            const sepDx = pos.x - oppPos.x;
+            const sepDz = pos.z - oppPos.z;
+            const sepDist = Math.hypot(sepDx, sepDz);
+            const minBodyDist = 1.25;
+            if (sepDist < minBodyDist && sepDist > 0.001) {
+                const overlap = (minBodyDist - sepDist) * 0.5;
+                pos.x += (sepDx / sepDist) * overlap;
+                pos.z += (sepDz / sepDist) * overlap;
+            }
+
+            // Houd binnen de vechtcirkel op het plein
+            const rad = Math.hypot(pos.x, pos.z);
+            if (rad > ARENA_RADIUS - 0.8) {
+                pos.x *= (ARENA_RADIUS - 0.8) / rad;
+                pos.z *= (ARENA_RADIUS - 0.8) / rad;
+            }
+
+            this.animatePose(dt, elapsed, moveSpeed);
+        }
+
+        // Actieve, eerlijke AI: nadert speler, valt elke ~1.2 - 2.0s aan + af en toe 2-slag combo
+        computeAI(dt, player, dist, toPlayer) {
+            this.aiDecisionTimer -= dt;
+            this.aiAttackTimer -= dt;
+            const move = new THREE.Vector3();
+            const dir = toPlayer.lengthSq() > 0.0001 ? toPlayer.clone().normalize() : new THREE.Vector3(1, 0, 0);
+            const perp = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(this.aiStrafeDir);
+
+            // Af en toe ontwijken bij een aanval van de speler (cooldown 3.5s, 20% kans)
+            if (player.state === 'attack' && player.stateTimer < 0.14 && dist < 3.2 && this.aiDodgeCooldown <= 0 && this.dodgeCooldown <= 0) {
+                this.aiDodgeCooldown = 3.5;
+                if (Math.random() < 0.20) {
+                    this.startDodge(player);
+                    return move;
+                }
+            }
+
+            // 2-slag vervolgcombo als gepland
+            if (this.aiComboFollowup && dist <= 3.4 && this.attackCooldown <= 0) {
+                this.aiComboFollowup = false;
+                this.aiAttackTimer = 1.4 + Math.random() * 0.6;
+                this.startAttack(player);
+                return move;
+            }
+
+            // Regelmatige mesaanval zodra de AI binnen bereik is (elke ~1.2 tot 2.0 sec)
+            if (dist <= 3.3 && this.aiAttackTimer <= 0 && this.attackCooldown <= 0) {
+                this.startAttack(player);
+                if (Math.random() < 0.30) {
+                    this.aiComboFollowup = true;
+                } else {
+                    this.aiAttackTimer = 1.2 + Math.random() * 0.8;
+                }
+                return move;
+            }
+
+            if (this.aiDecisionTimer <= 0) {
+                this.aiDecisionTimer = 0.55 + Math.random() * 0.55;
+                if (Math.random() < 0.45) this.aiStrafeDir *= -1;
+                this.aiAction = dist > 2.6 ? 'approach' : 'circle';
+            }
+
+            if (this.aiAction === 'approach' || dist > 2.8) {
+                move.addScaledVector(dir, 0.92);
+                move.addScaledVector(perp, 0.28);
+            } else if (dist < 1.7) {
+                move.addScaledVector(dir, -0.2);
+                move.addScaledVector(perp, 0.82);
+            } else {
+                move.addScaledVector(perp, 0.72);
+                move.addScaledVector(dir, 0.42);
+            }
+            return move;
+        }
+
+        animatePose(dt, elapsed, moveSpeed) {
+            const r = this.rig;
+            const breath = Math.sin(elapsed * 3.4 + (this.id * 1.5)) * 0.025;
+
+            if (moveSpeed > 0.2) {
+                this.walkPhase += dt * 11;
+            } else {
+                this.walkPhase = 0;
+            }
+
+            const legSwing = Math.sin(this.walkPhase) * (moveSpeed > 0.2 ? 0.52 : 0);
+            r.leftLeg.rotation.x = legSwing;
+            r.rightLeg.rotation.x = -legSwing;
+
+            if (this.state === 'attack') {
+                const p = Math.min(1, this.stateTimer / this.attackDuration);
+                const swing = Math.sin(p * Math.PI);
+                r.upperBody.rotation.y = (this.comboStep === 2 ? -0.65 : 0.75) * swing;
+                r.upperBody.rotation.x = 0.22 * swing;
+
+                // Krachtige zwaai met de Shibriya-dolk
+                r.rightArm.shoulder.rotation.x = -1.65 * swing - 0.35;
+                r.rightArm.shoulder.rotation.z = -0.35 - 0.75 * swing;
+                r.rightArm.elbow.rotation.x = -0.55;
+                r.leftArm.shoulder.rotation.x = -0.6;
+                r.leftArm.shoulder.rotation.z = 0.45;
+                r.hips.position.y = 0.94 - 0.06 * swing;
+            } else if (this.state === 'dodge') {
+                const p = Math.sin((this.stateTimer / this.dodgeDuration) * Math.PI);
+                r.upperBody.rotation.x = -0.32 * p;
+                r.upperBody.rotation.y = 0;
+                r.hips.position.y = 0.96 + 0.22 * p;
+                r.rightArm.shoulder.rotation.x = -0.7;
+                r.leftArm.shoulder.rotation.x = -0.9;
+            } else if (this.state === 'hit') {
+                const p = Math.sin((this.stateTimer / this.hitDuration) * Math.PI);
+                r.upperBody.rotation.x = -0.45 * p;
+                r.upperBody.rotation.y = 0.25 * p;
+                r.hips.position.y = 0.92;
+            } else if (this.state === 'ko') {
+                r.upperBody.rotation.set(0, 0, 0);
+                r.rightArm.shoulder.rotation.set(-0.4, 0, -0.8);
+                r.leftArm.shoulder.rotation.set(-0.4, 0, 0.8);
+            } else {
+                // Gevechtsklaar in houding
+                r.upperBody.rotation.x = 0.08 + breath;
+                r.upperBody.rotation.y = -0.22;
+                r.hips.position.y = 0.96 + Math.abs(Math.sin(this.walkPhase)) * 0.04;
+
+                r.rightArm.shoulder.rotation.x = -0.85 + Math.sin(elapsed * 3.4) * 0.06;
+                r.rightArm.shoulder.rotation.z = -0.22;
+                r.rightArm.elbow.rotation.x = -0.85;
+
+                r.leftArm.shoulder.rotation.x = -0.75 - Math.sin(elapsed * 3.4) * 0.06;
+                r.leftArm.shoulder.rotation.z = 0.30;
+                r.leftArm.elbow.rotation.x = -0.95;
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. SPELSTATUS, CAMERA, BESTURING & HUD
+    // -------------------------------------------------------------------------
+    let fighter1, fighter2;
+    let playerFighter, aiFighter;
+    let selectedFighterId = 1;
+    let gameState = 'menu'; // menu | playing | ended
+    let gameStats = { hits: 0, dodges: 0 };
+    let hitStopTimer = 0;
+    let menuOrbitAngle = 0;
+    let cameraShake = 0;
+    let cameraYawOffset = 0;
+    let isDraggingCam = false;
+    let lastMouseX = 0;
+    let vignetteTimeout = null;
+    const keys = {};
+    const joyVec = { x: 0, y: 0 };
+
+    function triggerCameraShake(amount) {
+        cameraShake = Math.max(cameraShake, amount);
+    }
+
+    function triggerDamageVignette() {
+        const vig = document.getElementById('damage-vignette');
+        if (!vig) return;
+        vig.classList.add('active');
+        if (vignetteTimeout) clearTimeout(vignetteTimeout);
+        vignetteTimeout = setTimeout(() => {
+            vig.classList.remove('active');
+        }, 210);
+    }
+
+    function lerpAngle(a, b, t) {
+        let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        return a + diff * t;
+    }
+
+    function computePlayerMoveVector() {
+        let ix = joyVec.x;
+        let iz = joyVec.y;
+        if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+        if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) iz += 1;
+
+        if (Math.abs(ix) < 0.05 && Math.abs(iz) < 0.05) return new THREE.Vector3();
+
+        // Beweging relatief aan de huidige camerarichting
+        const camForward = new THREE.Vector3();
+        camera.getWorldDirection(camForward);
+        camForward.y = 0;
+        camForward.normalize();
+
+        const camRight = new THREE.Vector3().crossVectors(camForward, new THREE.Vector3(0, 1, 0)).normalize();
+        const move = new THREE.Vector3();
+        move.addScaledVector(camRight, ix);
+        move.addScaledVector(camForward, -iz);
+        return move;
+    }
+
+    function updateHealthBarsUI() {
+        if (!fighter1 || !fighter2) return;
+        const p1Pct = Math.max(0, Math.min(100, (fighter1.hp / fighter1.maxHp) * 100));
+        const p2Pct = Math.max(0, Math.min(100, (fighter2.hp / fighter2.maxHp) * 100));
+
+        document.getElementById('hud-left-bar').style.width = p1Pct + '%';
+        document.getElementById('hud-left-delay').style.width = 'calc(' + p1Pct + '% - 4px)';
+        document.getElementById('hud-left-hp-text').textContent = Math.ceil(fighter1.hp) + ' / ' + fighter1.maxHp;
+
+        document.getElementById('hud-right-bar').style.width = p2Pct + '%';
+        document.getElementById('hud-right-delay').style.width = 'calc(' + p2Pct + '% - 4px)';
+        document.getElementById('hud-right-hp-text').textContent = Math.ceil(fighter2.hp) + ' / ' + fighter2.maxHp;
+    }
+
+    function updateComboBadge(step) {
+        const badge = document.getElementById('hud-combo-badge');
+        if (!badge) return;
+        if (step >= 2) {
+            badge.textContent = step === 3 ? 'COMBO x3!' : 'COMBO x2';
+            badge.classList.remove('hidden');
+        } else {
+            badge.classList.add('hidden');
+        }
+    }
+
+    function selectFighter(id) {
+        selectedFighterId = id;
+        document.getElementById('card-fighter-1').classList.toggle('selected', id === 1);
+        document.getElementById('card-fighter-2').classList.toggle('selected', id === 2);
+    }
+
+    function startMatch() {
+        audio.startMusicOnUserGesture();
+
+        gameState = 'playing';
+        gameStats = { hits: 0, dodges: 0 };
+        cameraYawOffset = 0;
+
+        fighter1.isPlayer = (selectedFighterId === 1);
+        fighter2.isPlayer = (selectedFighterId === 2);
+        playerFighter = fighter1.isPlayer ? fighter1 : fighter2;
+        aiFighter = fighter1.isPlayer ? fighter2 : fighter1;
+
+        fighter1.reset(-2.8, 0);
+        fighter2.reset(2.8, 0);
+        fighter1.rig.root.rotation.y = Math.PI / 2;
+        fighter2.rig.root.rotation.y = -Math.PI / 2;
+
+        // Badges links/rechts juist zetten
+        const leftBadge = document.getElementById('hud-left-badge');
+        const rightBadge = document.getElementById('hud-right-badge');
+        if (selectedFighterId === 1) {
+            leftBadge.textContent = 'JIJ';
+            leftBadge.className = 'text-[10px] sm:text-xs font-extrabold uppercase px-2 py-0.5 rounded bg-amber-500 text-stone-950';
+            rightBadge.textContent = 'AI';
+            rightBadge.className = 'text-[10px] sm:text-xs font-extrabold uppercase px-2 py-0.5 rounded bg-stone-700 text-amber-100';
+        } else {
+            leftBadge.textContent = 'AI';
+            leftBadge.className = 'text-[10px] sm:text-xs font-extrabold uppercase px-2 py-0.5 rounded bg-stone-700 text-amber-100';
+            rightBadge.textContent = 'JIJ';
+            rightBadge.className = 'text-[10px] sm:text-xs font-extrabold uppercase px-2 py-0.5 rounded bg-amber-500 text-stone-950';
+        }
+
+        updateHealthBarsUI();
+        updateComboBadge(0);
+
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.remove('flex');
+        const hud = document.getElementById('hud');
+        hud.classList.remove('hidden');
+        hud.classList.add('flex');
+
+        showCombatBanner('VECHT!', '#ffd975');
+        triggerCrowdCheer(false);
+    }
+
+    function finishMatch(winner) {
+        if (gameState === 'ended') return;
+        gameState = 'ended';
+
+        const playerWon = (winner === playerFighter);
+        setTimeout(() => {
+            document.getElementById('end-title').textContent = winner.name.toUpperCase() + ' WINT!';
+            document.getElementById('end-subtitle').textContent = playerWon ? 'Overwinning in de Hara' : 'Verslagen op het plein';
+            document.getElementById('end-desc').textContent = playerWon
+                ? 'De hele buurt juicht voor ' + winner.name + '!'
+                : winner.name + ' was vandaag te sterk. Probeer het opnieuw!';
+            document.getElementById('stat-hits').textContent = String(gameStats.hits);
+            document.getElementById('stat-dodges').textContent = String(gameStats.dodges);
+
+            const endScreen = document.getElementById('end-screen');
+            endScreen.classList.remove('hidden');
+            endScreen.classList.add('flex');
+        }, 1150);
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. INVOER: TOETSENBORD, MUIS (INCL. CAMERA DRAAIEN) & MOBIELE JOYSTICK
+    // -------------------------------------------------------------------------
+    function setupControls() {
+        document.getElementById('card-fighter-1').addEventListener('click', () => selectFighter(1));
+        document.getElementById('card-fighter-2').addEventListener('click', () => selectFighter(2));
+        document.getElementById('btn-start-game').addEventListener('click', startMatch);
+        document.getElementById('btn-rematch').addEventListener('click', startMatch);
+        document.getElementById('btn-switch-side').addEventListener('click', () => {
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('flex');
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('hud').classList.remove('flex');
+            document.getElementById('start-screen').classList.remove('hidden');
+            gameState = 'menu';
+        });
+
+        // Toetsenbord
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (gameState !== 'playing' || !playerFighter) return;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                playerFighter.startAttack(aiFighter);
+            } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+                e.preventDefault();
+                playerFighter.startDodge(aiFighter);
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // Muis op het 3D canvas (klik = aanval, rechtsklik = ontwijk, slepen = camera draaien)
+        const canvasEl = renderer.domElement;
+        let mouseDownX = 0;
+        let mouseMoved = false;
+
+        canvasEl.addEventListener('contextmenu', (e) => e.preventDefault());
+        canvasEl.addEventListener('mousedown', (e) => {
+            if (gameState !== 'playing' || !playerFighter) return;
+            if (e.button === 2) {
+                playerFighter.startDodge(aiFighter);
+                return;
+            }
+            if (e.button === 0) {
+                isDraggingCam = true;
+                mouseDownX = e.clientX;
+                lastMouseX = e.clientX;
+                mouseMoved = false;
+            }
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (!isDraggingCam) return;
+            const dx = e.clientX - lastMouseX;
+            lastMouseX = e.clientX;
+            if (Math.abs(e.clientX - mouseDownX) > 8) mouseMoved = true;
+            cameraYawOffset -= dx * 0.006;
+        });
+        window.addEventListener('mouseup', (e) => {
+            if (isDraggingCam && e.button === 0) {
+                isDraggingCam = false;
+                if (!mouseMoved && gameState === 'playing' && playerFighter) {
+                    playerFighter.startAttack(aiFighter);
+                }
+            }
+        });
+
+        // Mobiele virtuele joystick
+        const joyZone = document.getElementById('joystick-zone');
+        const joyKnob = document.getElementById('joystick-knob');
+        let joyActive = false;
+        let joyTouchId = null;
+        const maxJoyDist = 38;
+
+        const updateJoystick = (clientX, clientY) => {
+            const rect = joyZone.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            let dx = clientX - cx;
+            let dy = clientY - cy;
+            const d = Math.hypot(dx, dy);
+            if (d > maxJoyDist) {
+                dx = (dx / d) * maxJoyDist;
+                dy = (dy / d) * maxJoyDist;
+            }
+            joyKnob.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+            joyVec.x = dx / maxJoyDist;
+            joyVec.y = dy / maxJoyDist;
+        };
+
+        const resetJoystick = () => {
+            joyActive = false;
+            joyTouchId = null;
+            joyVec.x = 0;
+            joyVec.y = 0;
+            joyKnob.style.transform = 'translate(-50%, -50%)';
+        };
+
+        joyZone.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (e.changedTouches.length > 0) {
+                const t = e.changedTouches[0];
+                joyActive = true;
+                joyTouchId = t.identifier;
+                updateJoystick(t.clientX, t.clientY);
+            }
+        }, { passive: false });
+
+        window.addEventListener('touchmove', (e) => {
+            if (!joyActive) return;
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const t = e.changedTouches[i];
+                if (t.identifier === joyTouchId) {
+                    updateJoystick(t.clientX, t.clientY);
+                    break;
+                }
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchend', (e) => {
+            if (!joyActive) return;
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === joyTouchId) {
+                    resetJoystick();
+                    break;
+                }
+            }
+        });
+
+        joyZone.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            joyActive = true;
+            updateJoystick(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (joyActive && joyTouchId === null) updateJoystick(e.clientX, e.clientY);
+        });
+        window.addEventListener('mouseup', () => {
+            if (joyActive && joyTouchId === null) resetJoystick();
+        });
+
+        // Mobiele & desktop AANVAL / ONTWIJK knoppen
+        const btnAttack = document.getElementById('btn-attack');
+        const btnDodge = document.getElementById('btn-dodge');
+
+        const doAttack = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (gameState === 'playing' && playerFighter) {
+                playerFighter.startAttack(aiFighter);
+            }
+        };
+        const doDodge = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (gameState === 'playing' && playerFighter) {
+                playerFighter.startDodge(aiFighter);
+            }
+        };
+
+        btnAttack.addEventListener('touchstart', doAttack, { passive: false });
+        btnAttack.addEventListener('mousedown', doAttack);
+        btnDodge.addEventListener('touchstart', doDodge, { passive: false });
+        btnDodge.addEventListener('mousedown', doDodge);
+
+        // Muziek Aan/Uit knop rechtsboven in de HUD
+        document.getElementById('btn-music-hud').addEventListener('click', (e) => {
+            e.stopPropagation();
+            audio.toggleMute();
+        });
+
+        window.addEventListener('resize', () => {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. HOOFDLUS (ANIMATIE, CAMERA, LICHTFLIKKERING)
+    // -------------------------------------------------------------------------
+    const clock = new THREE.Clock();
+
+    function animate() {
+        requestAnimationFrame(animate);
+        const rawDt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        // Korte hit-stop voor extra slagkracht
+        if (hitStopTimer > 0) {
+            hitStopTimer -= rawDt;
+            renderer.render(scene, camera);
+            return;
+        }
+        const dt = rawDt;
+
+        // Warme flikkering van de Damascener lantaarns
+        for (let i = 0; i < lanternLights.length; i++) {
+            const l = lanternLights[i];
+            l.light.intensity = l.base + Math.sin(elapsed * 7 + l.phase) * 0.14;
+        }
+
+        if (gameState === 'menu') {
+            menuOrbitAngle += dt * 0.24;
+            camera.position.set(
+                Math.sin(menuOrbitAngle) * 8.6,
+                3.6,
+                Math.cos(menuOrbitAngle) * 8.6
+            );
+            camera.lookAt(0, 1.35, 0);
+            fighter1.animatePose(dt, elapsed, 0);
+            fighter2.animatePose(dt, elapsed, 0);
+            updateSpectators(dt, elapsed, fighter1.getPosition(), fighter2.getPosition());
+        } else {
+            fighter1.update(dt, elapsed, fighter2);
+            fighter2.update(dt, elapsed, fighter1);
+            updateSpectators(dt, elapsed, fighter1.getPosition(), fighter2.getPosition());
+            updateImpactParticles(dt);
+
+            // Ontwijk-stamina balk updaten
+            if (playerFighter) {
+                const readyPct = Math.max(0, Math.min(100, (1 - playerFighter.dodgeCooldown / 1.05) * 100));
+                document.getElementById('hud-stamina-bar').style.width = readyPct + '%';
+            }
+
+            // Dynamische gevechtscamera die beide vechters scherp in beeld houdt
+            const p1 = fighter1.getPosition();
+            const p2 = fighter2.getPosition();
+            const mid = new THREE.Vector3((p1.x + p2.x) * 0.5, 1.35, (p1.z + p2.z) * 0.5);
+            const distBetween = Math.hypot(p1.x - p2.x, p1.z - p2.z);
+            const camDist = Math.max(6.8, Math.min(11.4, distBetween * 1.15 + 5.2));
+
+            const desiredCamPos = new THREE.Vector3(
+                mid.x + Math.sin(cameraYawOffset) * camDist,
+                4.3 + distBetween * 0.14,
+                mid.z + Math.cos(cameraYawOffset) * camDist
+            );
+            camera.position.lerp(desiredCamPos, Math.min(1, dt * 6));
+
+            if (cameraShake > 0.005) {
+                camera.position.x += (Math.random() - 0.5) * cameraShake;
+                camera.position.y += (Math.random() - 0.5) * cameraShake;
+                cameraShake *= Math.pow(0.015, dt);
+            } else {
+                cameraShake = 0;
+            }
+            camera.lookAt(mid);
+        }
+
+        renderer.render(scene, camera);
+    }
+
+    // Start alles netjes na window.onload
+    window.onload = function () {
+        drawCharacterPortraits();
+        initScene();
+
+        fighter1 = new Fighter(1, 'Abo El Nar', 'aboelnar', -2.4, 0);
+        fighter2 = new Fighter(2, 'Abo Shehab', 'aboshehab', 2.4, 0);
+        fighter1.rig.root.rotation.y = Math.PI / 2;
+        fighter2.rig.root.rotation.y = -Math.PI / 2;
+
+        setupControls();
+        animate();
+    };
+    </script>
+</body>
+</html>
